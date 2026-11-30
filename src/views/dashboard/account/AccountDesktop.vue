@@ -16,92 +16,136 @@
           </div>
         </div>
       </div>
-      <button type="button" class="btn-outline" @click="scrollTo('info')">
-        <el-icon :size="16"><EditPen /></el-icon>
-        编辑资料
-      </button>
     </section>
 
     <div class="account-grid">
       <!-- 左栏 -->
       <div class="account-col account-col--side">
-        <section id="info" class="card info-card">
-          <div class="card-head">
-            <div class="card-head__title">
-              <el-icon :size="18"><UserFilled /></el-icon>
-              <span>我的信息</span>
-            </div>
-          </div>
-          <div class="info-grid">
-            <div class="info-item">
-              <div class="info-item__label">用户名</div>
-              <div class="info-item__value">{{ displayName }}</div>
-            </div>
-            <div class="info-item">
-              <div class="info-item__label">邮箱地址</div>
-              <div class="info-item__value">{{ displayEmail }}</div>
-            </div>
-            <div class="info-item info-item--full">
-              <div class="info-item__label">用户 ID</div>
-              <div class="info-item__value mono">{{ userId || '—' }}</div>
-            </div>
-          </div>
-          <button type="button" class="card-link" @click="scrollTo('profile')">查看资料</button>
-        </section>
-
-        <section id="invite" class="card invite-card">
+        <section id="invite" class="card invite-panel">
           <div class="card-head">
             <div class="card-head__title">
               <el-icon :size="18"><Present /></el-icon>
               <span>客户端邀请</span>
+              <span
+                class="invite-badge"
+                :class="{
+                  'is-active': inviteOpened,
+                  'is-muted': invite && !inviteOpened,
+                }"
+              >
+                {{ inviteStatusBadge }}
+              </span>
             </div>
-            <button type="button" class="btn-ghost btn-ghost--sm" :disabled="inviteLoading" @click="loadInvite">
+            <button
+              type="button"
+              class="btn-ghost btn-ghost--sm"
+              :disabled="inviteLoading"
+              @click="refreshInvite"
+            >
               刷新
             </button>
           </div>
 
-          <div v-if="inviteLoading" class="card-loading">加载中…</div>
-          <div v-else-if="inviteError" class="alert alert--warn">{{ inviteError }}</div>
-          <template v-else-if="invite">
-            <div
-              v-if="!invite.isDistributor"
-              class="alert alert--warn"
-            >
-              {{ invite.distributorStatusLabel || '分销未开通或已停用' }}
-            </div>
-            <div class="invite-code-block">
-              <div class="invite-code-block__label">我的邀请码</div>
-              <div class="invite-code-block__row">
-                <span class="invite-code">{{ invite.inviteCode || '—' }}</span>
-                <button
-                  type="button"
-                  class="btn-ghost btn-ghost--sm"
-                  :disabled="!invite.inviteCode"
-                  @click="copyInviteCode"
+          <div v-if="inviteLoading" class="card-loading">正在加载邀请信息…</div>
+          <div v-else-if="inviteError && !invite" class="alert alert--warn">{{ inviteError }}</div>
+          <div v-else-if="invite" class="invite-body">
+            <div class="invite-mini-grid">
+              <div class="invite-mini">
+                <div class="invite-mini__label">分销身份</div>
+                <div class="invite-mini__value">
+                  {{ invite.distributorLevel?.name || '未设置等级' }}
+                </div>
+                <div class="invite-mini__sub">
+                  <template v-if="invite.distributorLevel?.code">
+                    等级码：{{ invite.distributorLevel.code }}
+                  </template>
+                  <template v-else>开通分销后可获得邀请奖励</template>
+                </div>
+                <p
+                  v-if="invite.distributorLevel?.description"
+                  class="invite-mini__desc"
                 >
-                  复制
-                </button>
+                  {{ invite.distributorLevel.description }}
+                </p>
+              </div>
+
+              <div class="invite-mini">
+                <div class="invite-mini__label">我的邀请码</div>
+                <div class="invite-code-block__row">
+                  <span class="invite-code">{{ invite.inviteCode || '—' }}</span>
+                  <button
+                    type="button"
+                    class="btn-ghost btn-ghost--sm"
+                    :disabled="!invite.inviteCode"
+                    @click="copyInviteCode"
+                  >
+                    复制
+                  </button>
+                </div>
+                <div class="invite-mini__sub">分享给新用户注册时填写</div>
+              </div>
+
+              <div class="invite-mini">
+                <div class="invite-mini__label">邀请数据</div>
+                <div class="invite-stats">
+                  <div>
+                    <div class="invite-stats__num">{{ invite.stats?.inviteeCount ?? 0 }}</div>
+                    <div class="invite-stats__label">已邀请</div>
+                  </div>
+                  <div>
+                    <div class="invite-stats__num">{{ invite.stats?.rewardCount ?? 0 }}</div>
+                    <div class="invite-stats__label">奖励次数</div>
+                  </div>
+                  <div>
+                    <div class="invite-stats__num">{{ formatQuota(invite.stats?.rewardQuotaTotal) }}</div>
+                    <div class="invite-stats__label">累计积分</div>
+                  </div>
+                </div>
               </div>
             </div>
-            <div class="invite-stats">
-              <div>
-                <div class="invite-stats__num">{{ invite.stats?.inviteeCount ?? 0 }}</div>
-                <div class="invite-stats__label">已邀请</div>
+
+            <div class="invite-strategy">
+              <div class="invite-strategy__head">
+                <div class="invite-strategy__title">邀请奖励策略</div>
+                <div class="invite-strategy__hint">被邀请人付费后，按策略向您发放积分</div>
               </div>
-              <div>
-                <div class="invite-stats__num">{{ invite.stats?.rewardCount ?? 0 }}</div>
-                <div class="invite-stats__label">奖励次数</div>
+              <div v-if="!(invite.rewardStrategies || []).length" class="invite-empty">
+                当前等级暂无生效的邀请奖励策略
               </div>
-              <div>
-                <div class="invite-stats__num">{{ formatQuota(invite.stats?.rewardQuotaTotal) }}</div>
-                <div class="invite-stats__label">累计积分</div>
+              <div
+                v-for="s in invite.rewardStrategies || []"
+                :key="s.id || s.name"
+                class="strategy-item"
+              >
+                <div class="strategy-item__main">
+                  <div class="strategy-item__name">{{ s.name }}</div>
+                  <div class="strategy-item__meta">
+                    <span v-if="s.appliesToAllLevels">适用全部等级</span>
+                    <span v-else>适用：{{ s.level?.name || '指定等级' }}</span>
+                    <span class="dot">·</span>
+                    <span v-if="s.appliesToAllPackages">全部套餐</span>
+                    <span v-else>
+                      {{
+                        (s.packages || [])
+                          .map((p) => p.displayName || p.name)
+                          .filter(Boolean)
+                          .join('、') || '指定套餐'
+                      }}
+                    </span>
+                    <template v-if="s.stackWithActivation">
+                      <span class="dot">·</span>
+                      <span>可与激活码叠加</span>
+                    </template>
+                  </div>
+                  <p v-if="s.description" class="strategy-item__desc">{{ s.description }}</p>
+                </div>
+                <div class="strategy-item__reward">
+                  <div class="strategy-item__reward-num">+{{ formatQuota(s.rewardQuota) }}</div>
+                  <div class="strategy-item__reward-label">积分 / 次</div>
+                </div>
               </div>
             </div>
-            <div class="invite-level">
-              {{ invite.distributorLevel?.name || '未设置等级' }}
-              <span v-if="invite.distributorStatusLabel"> · {{ invite.distributorStatusLabel }}</span>
-            </div>
-          </template>
+          </div>
         </section>
 
         <section id="orders" class="card orders-card">
@@ -228,8 +272,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { showSuccessToast, showFailToast } from 'vant'
 import {
-  UserFilled,
-  EditPen,
   Present,
   Tickets,
   Clock,
@@ -285,6 +327,24 @@ const previewOrders = computed(() =>
 const invite = ref(null)
 const inviteLoading = ref(false)
 const inviteError = ref('')
+
+/** 兼容旧版 invite/me（可能没有 isDistributor） */
+const inviteOpened = computed(() => {
+  const info = invite.value
+  if (!info) return false
+  if (info.isDistributor === true) return true
+  if (info.distributorStatus === 'active') return true
+  return false
+})
+
+const inviteStatusBadge = computed(() => {
+  if (inviteLoading.value) return 'LOADING'
+  if (inviteError.value && !invite.value) return '加载失败'
+  if (!invite.value) return '未加载'
+  if (invite.value.distributorStatusLabel) return invite.value.distributorStatusLabel
+  if (invite.value.distributorStatus === 'disabled') return '已停用'
+  return inviteOpened.value ? '已开通' : '未开通'
+})
 
 const submitting = ref(false)
 const form = reactive({
@@ -398,22 +458,38 @@ const loadOrders = async () => {
   }
 }
 
-const loadInvite = async () => {
+/** 对齐客户端：GET /user/invite/me，成功即写入 invite 数据 */
+const loadInvite = async ({ silent = true } = {}) => {
   inviteLoading.value = true
   inviteError.value = ''
   try {
     const response = await getMyInvite()
-    if (response.success) {
+    if (response?.success) {
       invite.value = response.data || null
+      inviteError.value = ''
+    } else if (response?.data) {
+      // 兼容非标准包装，仍尽量展示邀请数据
+      invite.value = response.data
+      inviteError.value = ''
     } else {
-      invite.value = null
-      inviteError.value = response.message || '加载邀请信息失败'
+      inviteError.value = response?.message || '加载邀请信息失败'
     }
   } catch (error) {
-    invite.value = null
-    inviteError.value = error?.message || '加载邀请信息失败'
+    inviteError.value = error?.message || '邀请信息加载失败'
+    if (!silent) {
+      if (isMobile.value) showFailToast(inviteError.value)
+      else ElMessage.error(inviteError.value)
+    }
   } finally {
     inviteLoading.value = false
+  }
+}
+
+const refreshInvite = async () => {
+  await loadInvite({ silent: false })
+  if (!inviteError.value && invite.value) {
+    if (isMobile.value) showSuccessToast('邀请信息已刷新')
+    else ElMessage.success('邀请信息已刷新')
   }
 }
 
@@ -451,7 +527,7 @@ const copyUserId = () => {
   userIdRevealed.value = true
   copyText(userId.value, '已复制用户 ID')
 }
-const copyInviteCode = () => copyText(invite.value?.inviteCode, '邀请码已复制')
+const copyInviteCode = () => copyText(invite.value?.inviteCode, '已复制邀请码')
 
 const handleSubmit = async () => {
   if (!form.name.trim() || !form.email.trim() || !form.phone.trim() || !form.content.trim()) {
@@ -514,7 +590,7 @@ watch(() => route.hash, scrollToHash)
   --ink: #1c1917;
   --muted: rgba(28, 25, 23, 0.55);
   --line: rgba(28, 25, 23, 0.1);
-  --card: #fff;
+  --card: var(--bg-card, #f2f1ed);
   --soft: rgba(28, 25, 23, 0.04);
   --warn: #a16207;
   --warn-bg: rgba(161, 98, 7, 0.1);
@@ -581,6 +657,12 @@ watch(() => route.hash, scrollToHash)
     radial-gradient(ellipse 80% 120% at 100% 0%, rgba(28, 25, 23, 0.08), transparent 55%),
     linear-gradient(135deg, #f4f3f1 0%, #ebeae7 100%);
   border-color: rgba(28, 25, 23, 0.08);
+}
+
+.profile-banner.card {
+  background:
+    radial-gradient(ellipse 80% 120% at 100% 0%, rgba(28, 25, 23, 0.08), transparent 55%),
+    linear-gradient(135deg, #f4f3f1 0%, #ebeae7 100%);
 }
 
 .profile-banner__left {
@@ -661,32 +743,68 @@ watch(() => route.hash, scrollToHash)
   flex: 1;
 }
 
-.info-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.invite-badge {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(28, 25, 23, 0.06);
+  color: var(--muted);
+}
+
+.invite-badge.is-active {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+}
+
+.invite-badge.is-muted {
+  background: rgba(28, 25, 23, 0.06);
+  color: var(--muted);
+}
+
+.invite-body {
+  display: flex;
+  flex-direction: column;
   gap: 14px;
 }
 
-.info-item--full {
-  grid-column: 1 / -1;
+.invite-mini-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.info-item__label {
+.invite-mini {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.invite-mini__label {
   font-size: 12px;
   font-weight: 700;
   color: var(--muted);
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
-.info-item__value {
-  font-size: 14px;
-  font-weight: 650;
-  word-break: break-all;
+.invite-mini__value {
+  font-size: 16px;
+  font-weight: 800;
 }
 
-.info-item__value.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+.invite-mini__sub {
+  margin-top: 4px;
   font-size: 12px;
+  color: var(--muted);
+}
+
+.invite-mini__desc {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
 }
 
 .alert {
@@ -702,20 +820,6 @@ watch(() => route.hash, scrollToHash)
   color: var(--warn);
 }
 
-.invite-code-block {
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--soft);
-  margin-bottom: 12px;
-}
-
-.invite-code-block__label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-  margin-bottom: 6px;
-}
-
 .invite-code-block__row {
   display: flex;
   align-items: center;
@@ -724,9 +828,9 @@ watch(() => route.hash, scrollToHash)
 }
 
 .invite-code {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   font-family: 'Space Grotesk', ui-monospace, monospace;
 }
 
@@ -734,11 +838,10 @@ watch(() => route.hash, scrollToHash)
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
 }
 
 .invite-stats__num {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
 }
 
@@ -748,8 +851,86 @@ watch(() => route.hash, scrollToHash)
   color: var(--muted);
 }
 
-.invite-level {
+.invite-strategy {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.invite-strategy__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+}
+
+.invite-strategy__title {
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.invite-strategy__hint,
+.invite-empty {
   font-size: 12px;
+  color: var(--muted);
+}
+
+.strategy-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid rgba(28, 25, 23, 0.06);
+}
+
+.strategy-item:first-of-type {
+  border-top: none;
+}
+
+.strategy-item__main {
+  min-width: 0;
+}
+
+.strategy-item__name {
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.strategy-item__meta {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.strategy-item__meta .dot {
+  margin: 0 5px;
+  color: rgba(28, 25, 23, 0.25);
+}
+
+.strategy-item__desc {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.strategy-item__reward {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.strategy-item__reward-num {
+  font-size: 16px;
+  font-weight: 800;
+  color: #1c1917;
+}
+
+.strategy-item__reward-label {
+  margin-top: 2px;
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -949,6 +1130,7 @@ watch(() => route.hash, scrollToHash)
   gap: 12px;
   height: 100%;
   box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.35);
 }
 
 .form-row {
@@ -977,7 +1159,7 @@ watch(() => route.hash, scrollToHash)
   padding: 10px 12px;
   font-size: 14px;
   color: var(--ink);
-  background: #fff;
+  background: rgba(255, 255, 255, 0.9);
   outline: none;
   font-family: inherit;
   box-sizing: border-box;
@@ -1023,25 +1205,6 @@ watch(() => route.hash, scrollToHash)
   border-radius: 10px;
   min-height: 42px;
   margin-top: auto;
-}
-
-.btn-outline {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(28, 25, 23, 0.14);
-  background: rgba(255, 255, 255, 0.85);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.btn-outline:hover {
-  background: #fff;
 }
 
 .btn-ghost {

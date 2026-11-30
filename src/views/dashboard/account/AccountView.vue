@@ -280,7 +280,7 @@ watch(isHub, (hub) => {
 }
 
 .hub-stat {
-  background: #fff;
+  background: var(--bg-card, #f2f1ed);
   border: 1px solid rgba(28, 25, 23, 0.08);
   border-radius: 14px;
   padding: 12px 8px;

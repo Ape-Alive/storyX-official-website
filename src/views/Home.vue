@@ -26,29 +26,40 @@
       <div
         v-if="usePosterBackdrop"
         class="story-home__video story-home__video--poster"
-        :style="{ backgroundImage: `url('${config.poster}')` }"
+        :style="{ backgroundImage: `url('${activePoster}')` }"
         aria-hidden="true"
       />
-      <video
-        v-else
-        ref="videoRef"
-        class="story-home__video"
-        muted
-        playsinline
-        webkit-playsinline
-        x5-playsinline
-        x5-video-player-type="h5-page"
-        x5-video-player-fullscreen="false"
-        x5-video-orientation="portrait"
-        t7-video-player-type="inline"
-        x-webkit-airplay="allow"
-        controlslist="nodownload nofullscreen noremoteplayback"
-        disablePictureInPicture
-        preload="metadata"
-        :poster="config.poster"
-        @loadedmetadata="onLoadedMetadata"
-        @canplay="onCanPlay"
-        @progress="onVideoProgress"
+      <!-- 双缓冲：备路装好再切，当前帧不黑屏；片源经 /media-story 同源代理 -->
+      <div v-else class="story-home__video-stack" aria-hidden="true">
+        <video
+          v-for="buf in 2"
+          :key="buf"
+          :ref="(el) => bindBufferVideo(el, buf - 1)"
+          class="story-home__video"
+          :class="{ 'is-active': activeBufferIndex === buf - 1 && !showSegmentPoster }"
+          :poster="buf === 1 ? activePoster : undefined"
+          muted
+          playsinline
+          webkit-playsinline
+          x5-playsinline
+          x5-video-player-type="h5-page"
+          x5-video-player-fullscreen="false"
+          x5-video-orientation="portrait"
+          t7-video-player-type="inline"
+          x-webkit-airplay="allow"
+          controlslist="nodownload nofullscreen noremoteplayback"
+          disablePictureInPicture
+          preload="auto"
+          @ended="onBufferEnded(buf - 1)"
+        />
+      </div>
+
+      <!-- 切段默认显示该段首帧；播放中隐藏 -->
+      <div
+        v-if="showSegmentPoster"
+        class="story-home__video story-home__video--poster story-home__video--seg-poster"
+        :style="{ backgroundImage: `url('${activePoster}')` }"
+        aria-hidden="true"
       />
 
       <div class="story-home__veil" aria-hidden="true" />
@@ -139,12 +150,36 @@
             </el-icon>
           </button>
           <button
-            class="story-home__icon-btn"
+            class="story-home__icon-btn story-home__play-btn"
             type="button"
-            :title="isPaused ? '继续' : '暂停'"
+            :class="{
+              'is-loading': !clipReady && !isPlaying,
+              'is-disabled': !clipReady && !isPlaying && !isPaused,
+            }"
+            :disabled="!clipReady && !isPlaying && !isPaused"
+            :title="playButtonTitle"
+            :aria-label="playButtonTitle"
             @click="togglePause"
           >
-            <el-icon :size="20">
+            <svg
+              v-if="!clipReady && !isPlaying"
+              class="story-home__play-ring"
+              viewBox="0 0 44 44"
+              aria-hidden="true"
+            >
+              <circle class="story-home__play-ring-bg" cx="22" cy="22" r="18" />
+              <circle
+                class="story-home__play-ring-fg"
+                cx="22"
+                cy="22"
+                r="18"
+                :style="playRingStyle"
+              />
+            </svg>
+            <span v-if="!clipReady && !isPlaying" class="story-home__play-pct">
+              {{ Math.round(clipLoadProgress) }}
+            </span>
+            <el-icon v-else :size="20">
               <VideoPlay v-if="isPaused || !isPlaying" />
               <VideoPause v-else />
             </el-icon>
@@ -159,10 +194,8 @@
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Microphone, Mute, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { homeStoryConfig } from '@/config/homeStory'
-import {
-  applyInlineVideoAttrs,
-  isAggressiveVideoHijackBrowser,
-} from '@/utils/video'
+import { isAggressiveVideoHijackBrowser } from '@/utils/video'
+import { createHomeStoryMediaController } from '@/utils/homeStoryMedia'
 
 const config = homeStoryConfig
 const segments = config.segments
@@ -170,8 +203,8 @@ const setHomeChromeHidden = inject('setHomeChromeHidden', () => {})
 
 /** 夸克/UC/Android 系统浏览器等会劫持 video，改用封面背景 + 定时切段 */
 const usePosterBackdrop = isAggressiveVideoHijackBrowser()
+const media = createHomeStoryMediaController()
 
-const videoRef = ref(null)
 const activeIndex = ref(0)
 const currentTime = ref(0)
 const isPlaying = ref(false)
@@ -181,10 +214,16 @@ const isMuted = ref(true)
 const hasStarted = ref(false)
 /** 加载结束并等待 1 秒后，才允许手势开播（带声） */
 const readyToStart = ref(false)
+/** 双缓冲当前可见路（0/1） */
+const activeBufferIndex = ref(0)
 
 const showLoader = ref(true)
 const loadProgress = ref(0)
 const loaderHint = ref('正在点燃…')
+
+/** 当前段视频缓冲进度（播放按钮圆环） */
+const clipLoadProgress = ref(0)
+const clipReady = ref(false)
 
 const typedTitle = ref('')
 const typedDesc = ref('')
@@ -200,7 +239,13 @@ let wheelAccum = 0
 let touchStartY = 0
 let typeTimers = []
 let playToken = 0
+let clipLoadToken = 0
 let navLocked = false
+/** 防止 ended + watchSegmentEnd 重入导致一次连跳多段 */
+let segmentAdvanceLock = false
+/** 切段中：忽略 video ended，避免清空 src 时误触发连跳 */
+let segmentSwitching = false
+let segmentSwitchGen = 0
 /** 一次滑动只允许切一段，防止触控板连续 wheel 连跳 */
 let wheelNavCooldownUntil = 0
 let progressTarget = 6
@@ -235,6 +280,35 @@ const armWheelNavCooldown = (ms = 700) => {
 }
 
 const activeSegment = computed(() => segments[activeIndex.value] || segments[0])
+
+const activePoster = computed(
+  () => activeSegment.value?.poster || config.poster || '/images/story/seg-01.webp',
+)
+
+/** 切段待命 / 播完：显示该段首帧；播放中与中途暂停：露出 video 当前帧 */
+const showSegmentPoster = computed(() => {
+  if (usePosterBackdrop) return true
+  if (isPlaying.value) return false
+  if (isPaused.value && !segmentFinished.value) return false
+  return true
+})
+
+const playButtonTitle = computed(() => {
+  if (isPlaying.value && !isPaused.value) return '暂停'
+  if (!clipReady.value) return `加载中 ${Math.round(clipLoadProgress.value)}%`
+  if (isPaused.value) return '继续'
+  return '播放'
+})
+
+const playRingStyle = computed(() => {
+  const pct = Math.min(100, Math.max(0, clipLoadProgress.value))
+  const circ = 2 * Math.PI * 18
+  const offset = circ * (1 - pct / 100)
+  return {
+    strokeDasharray: `${circ}`,
+    strokeDashoffset: `${offset}`,
+  }
+})
 
 const copySideClass = computed(() =>
   activeIndex.value % 2 === 0 ? 'is-right' : 'is-left'
@@ -294,10 +368,28 @@ const statusIndex = computed(() => {
   return `${current}/${total}`
 })
 
-const segmentProgressPct = computed(() => {
+const getActiveVideo = () => {
+  if (usePosterBackdrop) return null
+  return media.getActiveVideo()
+}
+
+const bindBufferVideo = (el, index) => {
+  media.bindBuffer(el, index)
+}
+
+/** 当前段本地进度时长（兼容模式用 duration；真实视频用文件时长） */
+const activeSegmentSpan = computed(() => {
   const seg = activeSegment.value
-  const span = Math.max(seg.end - seg.start, 0.001)
-  const local = (currentTime.value - seg.start) / span
+  const hint = Math.max(Number(seg?.duration) || 8, 0.001)
+  if (usePosterBackdrop) return hint
+  const video = getActiveVideo()
+  if (video && Number.isFinite(video.duration) && video.duration > 0) return video.duration
+  return hint
+})
+
+const segmentProgressPct = computed(() => {
+  const span = activeSegmentSpan.value
+  const local = currentTime.value / span
   return Math.min(100, Math.max(0, local * 100))
 })
 
@@ -338,18 +430,11 @@ const finishLoading = async () => {
   await nextTick()
   runCopyReveal()
 
-  // 加载成功后 1 秒自动开播；刷新/卸载时 clearStartPlayTimer 置空
+  // 进页后展示第 1 段首帧并开始加载，加载完自动播放
   clearStartPlayTimer()
-  startPlayTimer = setTimeout(async () => {
-    startPlayTimer = null
-    if (hasStarted.value) return
-    readyToStart.value = true
-    hasStarted.value = true
-    audioUnlocked = false
-    await ensureVideoReady()
-    if (!hasStarted.value) return
-    playSegment(0, { fromStart: true })
-  }, 1000)
+  readyToStart.value = true
+  hasStarted.value = true
+  await selectSegmentPoster(0)
 }
 
 /** 自动播前尽量等到有可播数据，避免卡在锁死状态 */
@@ -359,12 +444,11 @@ const ensureVideoReady = () =>
       resolve()
       return
     }
-    const video = videoRef.value
+    const video = getActiveVideo()
     if (!video) {
       resolve()
       return
     }
-    applyInlineVideoAttrs(video)
     video.preload = 'auto'
     if (video.readyState >= 2) {
       resolve()
@@ -410,38 +494,166 @@ const tickLoadProgress = () => {
 }
 
 const finishSegment = () => {
-  const video = videoRef.value
-  const seg = activeSegment.value
+  // ended 与 RAF 可能同时判定结束；只允许前进一次
+  if (segmentAdvanceLock || segmentSwitching) return
+  segmentAdvanceLock = true
+
+  const finishedIndex = activeIndex.value
+  const video = getActiveVideo()
   clearProgressLoop()
   playToken += 1
+
+  // 只 pause，不 seek 到末尾（seek 到 duration 会再次触发 ended → 连跳）
   if (video && !usePosterBackdrop) {
-    video.pause()
-    const endAt = Math.min(seg.end, Number.isFinite(video.duration) ? video.duration : seg.end)
-    video.currentTime = endAt
-    currentTime.value = endAt
-  } else if (seg) {
-    currentTime.value = seg.end
+    try {
+      video.pause()
+    } catch (_) {
+      /* ignore */
+    }
+    currentTime.value =
+      Number.isFinite(video.duration) && video.duration > 0
+        ? video.duration
+        : currentTime.value
+  } else {
+    currentTime.value = activeSegmentSpan.value
   }
   isPlaying.value = false
   isPaused.value = false
   segmentFinished.value = true
   navLocked = false
   wheelAccum = 0
+
+  const next = finishedIndex + 1
+  if (next >= segments.length) {
+    segmentAdvanceLock = false
+    return
+  }
+
+  armWheelNavCooldown(400)
+  // 异步切下一段；用 finishedIndex 固定「下一段」，避免重入读到已更新的 activeIndex
+  Promise.resolve()
+    .then(() => selectSegmentPoster(next))
+    .finally(() => {
+      segmentAdvanceLock = false
+    })
+}
+
+const syncPlayerToSegment = async (segmentIndex, { fromStart = true } = {}) => {
+  if (!media.playlistLength) return false
+  const muted = isMuted.value || !audioUnlocked
+  const video = await media.switchToClip(segmentIndex, { muted, fromStart })
+  activeBufferIndex.value = media.getActiveBufferIndex()
+  if (fromStart) currentTime.value = 0
+  return Boolean(video)
+}
+
+/** 切到某段首帧并只加载该段；切走时中止上一段；加载完自动播放 */
+const selectSegmentPoster = async (index) => {
+  const seg = segments[index]
+  if (!seg) return
+
+  const switchGen = ++segmentSwitchGen
+  segmentSwitching = true
+  playToken += 1
+  clipLoadToken += 1
+  clearProgressLoop()
+  media.pauseActive()
+  // 即使上一段还在加载：立刻停掉并清空其它段缓存
+  media.cancelLoadsExcept(-1)
+  navLocked = false
+  isPlaying.value = false
+  isPaused.value = false
+  segmentFinished.value = true
+  currentTime.value = 0
+  activeIndex.value = index
+  wheelAccum = 0
+  clipReady.value = false
+  clipLoadProgress.value = 4
+
+  try {
+    if (usePosterBackdrop) {
+      clipReady.value = true
+      clipLoadProgress.value = 100
+      await playSegment(index, { fromStart: true })
+      return
+    }
+
+    await loadClipForSegment(index)
+  } finally {
+    // 仅最新一次切段结束时解除，避免被上一次异步 finally 误清
+    if (switchGen === segmentSwitchGen) segmentSwitching = false
+  }
+}
+
+const loadClipForSegment = async (index) => {
+  if (usePosterBackdrop) {
+    clipReady.value = true
+    clipLoadProgress.value = 100
+    await playSegment(index, { fromStart: true })
+    return
+  }
+  if (!media.playlistLength) {
+    clipReady.value = false
+    clipLoadProgress.value = 0
+    return
+  }
+
+  const token = ++clipLoadToken
+  clipReady.value = false
+  clipLoadProgress.value = Math.max(4, clipLoadProgress.value > 0 ? 8 : 4)
+
+  try {
+    const url = await media.ensurePlayableUrl(index, {
+      onProgress: (ratio) => {
+        if (token !== clipLoadToken) return
+        clipLoadProgress.value = Math.min(96, Math.max(8, Math.round(ratio * 100)))
+      },
+    })
+    if (token !== clipLoadToken) return
+    // 被切段 abort：交给新的 selectSegmentPoster，这里不再改 UI
+    if (!url) return
+
+    const video = await media.switchToClip(index, {
+      muted: true,
+      fromStart: true,
+      autoplay: false,
+    })
+    if (token !== clipLoadToken) return
+    activeBufferIndex.value = media.getActiveBufferIndex()
+    if (video) {
+      try {
+        video.pause()
+        video.currentTime = 0
+      } catch (_) {
+        /* ignore */
+      }
+    }
+    clipLoadProgress.value = 100
+    clipReady.value = true
+    // 当前段加载完 → 自动播放
+    await playSegment(index, { fromStart: true })
+  } catch (_) {
+    if (token !== clipLoadToken) return
+    clipLoadProgress.value = 100
+    clipReady.value = true
+    // 失败也尝试直出播放
+    await playSegment(index, { fromStart: true })
+  }
 }
 
 const watchSegmentEnd = (seg, token, startedAt = performance.now()) => {
   clearProgressLoop()
   let lastTime = -1
   let stallFrames = 0
+  const posterSpan = Math.max(Number(seg?.duration) || 8, 0.001)
 
   const tick = () => {
     if (token !== playToken) return
 
     if (usePosterBackdrop) {
       const elapsed = (performance.now() - startedAt) / 1000
-      const local = Math.min(seg.end - seg.start, Math.max(0, elapsed))
-      currentTime.value = seg.start + local
-      if (elapsed >= seg.end - seg.start - 0.05) {
+      currentTime.value = Math.min(posterSpan, Math.max(0, elapsed))
+      if (elapsed >= posterSpan - 0.05) {
         finishSegment()
         return
       }
@@ -450,14 +662,16 @@ const watchSegmentEnd = (seg, token, startedAt = performance.now()) => {
       return
     }
 
-    const video = videoRef.value
+    const video = getActiveVideo()
     if (!video) return
 
     currentTime.value = video.currentTime || 0
+    const duration =
+      Number.isFinite(video.duration) && video.duration > 0 ? video.duration : posterSpan
 
     // seek 刚开始的一小段时间内不判定结束，避免误切段
     const warmedUp = performance.now() - startedAt > 450
-    if (warmedUp && currentTime.value >= seg.end - 0.05) {
+    if (warmedUp && (video.ended || currentTime.value >= duration - 0.08)) {
       finishSegment()
       return
     }
@@ -491,12 +705,11 @@ const watchSegmentEnd = (seg, token, startedAt = performance.now()) => {
   progressRaf = requestAnimationFrame(tick)
 }
 
-const playSegment = (index, { fromStart = true } = {}) => {
+const playSegment = async (index, { fromStart = true } = {}) => {
   const seg = segments[index]
   if (!seg) return
 
   const token = ++playToken
-  const startedAt = performance.now()
   navLocked = true
   wheelAccum = 0
   activeIndex.value = index
@@ -506,26 +719,30 @@ const playSegment = (index, { fromStart = true } = {}) => {
   clearProgressLoop()
 
   if (usePosterBackdrop) {
-    if (fromStart) currentTime.value = seg.start
-    // 从暂停处续播：用已过时长回推 startedAt，避免进度条跳回段首
-    const already = Math.max(0, currentTime.value - seg.start)
+    if (fromStart) currentTime.value = 0
+    const already = Math.max(0, currentTime.value)
     watchSegmentEnd(seg, token, performance.now() - already * 1000)
     return
   }
 
-  const video = videoRef.value
-  if (!video) return
-
-  if (fromStart) {
-    try {
-      video.currentTime = seg.start
-    } catch (_) {
-      /* ignore */
-    }
-    currentTime.value = seg.start
+  const ok = await syncPlayerToSegment(index, { fromStart })
+  if (token !== playToken) return
+  if (!ok) {
+    isPlaying.value = false
+    navLocked = false
+    return
   }
 
+  const video = getActiveVideo()
+  if (!video) {
+    isPlaying.value = false
+    navLocked = false
+    return
+  }
+
+  activeBufferIndex.value = media.getActiveBufferIndex()
   video.muted = isMuted.value || !audioUnlocked
+  const startedAt = performance.now()
 
   const onPlaying = () => {
     if (token !== playToken) return
@@ -536,12 +753,12 @@ const playSegment = (index, { fromStart = true } = {}) => {
 
   const onFail = () => {
     if (token !== playToken) return
-    // 播放失败：解锁但不算播完，避免一次滑动连跳多段
     isPlaying.value = false
     navLocked = false
     segmentFinished.value = false
   }
 
+  // switchToClip 内已尝试 play；这里再确保一次
   const p = video.play()
   if (p && typeof p.then === 'function') {
     p.then(onPlaying).catch(() => {
@@ -557,7 +774,8 @@ const playSegment = (index, { fromStart = true } = {}) => {
 const unlockAudioFromGesture = () => {
   if (usePosterBackdrop || isMuted.value) return
   audioUnlocked = true
-  const video = videoRef.value
+  media.setMuted(false)
+  const video = getActiveVideo()
   if (!video) return
   video.muted = false
   if ((navLocked || isPlaying.value) && !isPaused.value) {
@@ -569,12 +787,15 @@ const unlockAudioFromGesture = () => {
 /** 滑动时若卡在「锁着但已停」的状态，尝试恢复播放（失败不假完成） */
 const recoverIfStuck = () => {
   if (usePosterBackdrop || isPaused.value || showLoader.value) return
-  const video = videoRef.value
+  const video = getActiveVideo()
   if (!video) return
   if (!navLocked && !isPlaying.value) return
 
-  const seg = activeSegment.value
-  if (video.currentTime >= seg.end - 0.05) {
+  const duration =
+    Number.isFinite(video.duration) && video.duration > 0
+      ? video.duration
+      : activeSegmentSpan.value
+  if (video.ended || video.currentTime >= duration - 0.08) {
     finishSegment()
     return
   }
@@ -585,13 +806,10 @@ const recoverIfStuck = () => {
   }
 }
 
+/** 加载中 / 播放中都允许手动切段（切走会中止当前加载） */
 const canNavigate = () =>
   !showLoader.value &&
   hasStarted.value &&
-  !navLocked &&
-  !isPlaying.value &&
-  !isPaused.value &&
-  segmentFinished.value &&
   performance.now() >= wheelNavCooldownUntil
 
 const ensureStarted = () => {
@@ -601,7 +819,7 @@ const ensureStarted = () => {
   unlockAudioFromGesture()
   if (hasStarted.value) return false
   hasStarted.value = true
-  playSegment(0, { fromStart: true })
+  selectSegmentPoster(activeIndex.value || 0)
   return true
 }
 
@@ -610,7 +828,7 @@ const goNext = () => {
   if (activeIndex.value >= segments.length - 1) return
   unlockAudioFromGesture()
   armWheelNavCooldown()
-  playSegment(activeIndex.value + 1, { fromStart: true })
+  selectSegmentPoster(activeIndex.value + 1)
 }
 
 const goPrev = () => {
@@ -618,7 +836,7 @@ const goPrev = () => {
   if (activeIndex.value <= 0) return
   unlockAudioFromGesture()
   armWheelNavCooldown()
-  playSegment(activeIndex.value - 1, { fromStart: true })
+  selectSegmentPoster(activeIndex.value - 1)
 }
 
 const jumpToSegment = (index) => {
@@ -629,7 +847,8 @@ const jumpToSegment = (index) => {
   unlockAudioFromGesture()
   hasStarted.value = true
   armWheelNavCooldown(300)
-  playSegment(index, { fromStart: true })
+  // 点击时间轴：切到该段首帧并加载，加载完自动播放
+  selectSegmentPoster(index)
 }
 
 const togglePause = () => {
@@ -640,30 +859,18 @@ const togglePause = () => {
     return
   }
 
-  if (usePosterBackdrop) {
-    if (isPlaying.value || navLocked) {
-      clearProgressLoop()
-      isPaused.value = true
-      isPlaying.value = false
-      navLocked = false
-      return
+  // 正在播 → 暂停（回到当前画面 / 首帧遮罩）
+  if (isPlaying.value && !isPaused.value) {
+    if (!usePosterBackdrop) {
+      const video = getActiveVideo()
+      if (video) {
+        try {
+          video.pause()
+        } catch (_) {
+          /* ignore */
+        }
+      }
     }
-    if (segmentFinished.value || currentTime.value >= activeSegment.value.end - 0.05) {
-      segmentFinished.value = true
-      isPaused.value = false
-      goNext()
-      return
-    }
-    isPaused.value = false
-    playSegment(activeIndex.value, { fromStart: false })
-    return
-  }
-
-  const video = videoRef.value
-  if (!video) return
-
-  if (!video.paused && (isPlaying.value || navLocked)) {
-    video.pause()
     clearProgressLoop()
     isPaused.value = true
     isPlaying.value = false
@@ -671,15 +878,19 @@ const togglePause = () => {
     return
   }
 
-  if (segmentFinished.value || video.currentTime >= activeSegment.value.end - 0.05) {
-    segmentFinished.value = true
-    isPaused.value = false
-    goNext()
+  // 未就绪：播放按钮禁用态，不响应
+  if (!clipReady.value) return
+
+  unlockAudioFromGesture()
+  isPaused.value = false
+
+  // 首帧待命 / 已播完 → 从头播放当前段
+  if (segmentFinished.value || !isPlaying.value) {
+    playSegment(activeIndex.value, { fromStart: true })
     return
   }
 
-  isPaused.value = false
-  unlockAudioFromGesture()
+  // 暂停中继续
   playSegment(activeIndex.value, { fromStart: false })
 }
 
@@ -688,15 +899,17 @@ const toggleSound = () => {
   isMuted.value = !isMuted.value
   if (usePosterBackdrop) return
 
-  const video = videoRef.value
+  const video = getActiveVideo()
   if (!video) return
 
   if (isMuted.value) {
+    media.setMuted(true)
     video.muted = true
     return
   }
 
   audioUnlocked = true
+  media.setMuted(false)
   video.muted = false
   if (!hasStarted.value) {
     ensureStarted()
@@ -725,7 +938,7 @@ const onWheel = (event) => {
     return
   }
 
-  if (navLocked || isPlaying.value || isPaused.value || !segmentFinished.value) {
+  if (!canNavigate()) {
     wheelAccum = 0
     return
   }
@@ -785,80 +998,90 @@ const onPointerDown = (event) => {
   ensureStarted()
 }
 
-const onLoadedMetadata = () => {
-  const video = videoRef.value
-  if (!video) return
-  applyInlineVideoAttrs(video)
-  const last = segments[segments.length - 1]
-  if (last && Number.isFinite(video.duration) && last.end > video.duration) {
-    last.end = video.duration
-  }
-  video.pause()
-  video.currentTime = segments[0].start
-  currentTime.value = segments[0].start
-  video.muted = true
-  metaReady = true
-  bumpLoadProgress(72, '故事就绪中…')
-  tryFinishLoading()
-}
-
-const onCanPlay = () => {
-  canPlayReady = true
-  bumpLoadProgress(94, '即将开始')
-  tryFinishLoading()
-}
-
-const onVideoProgress = () => {
-  const video = videoRef.value
-  if (!video || !video.duration) return
-  try {
-    if (video.buffered.length > 0) {
-      const end = video.buffered.end(video.buffered.length - 1)
-      const ratio = end / video.duration
-      bumpLoadProgress(55 + ratio * 35)
-    }
-  } catch (_) {
-    /* ignore */
-  }
+const onBufferEnded = (bufIndex) => {
+  if (segmentSwitching || segmentAdvanceLock) return
+  if (bufIndex !== media.getActiveBufferIndex()) return
+  if (showLoader.value || isPaused.value) return
+  if (!navLocked && !isPlaying.value) return
+  finishSegment()
 }
 
 const preloadPoster = () => {
-  if (!config.poster) {
+  const urls = [
+    config.poster,
+    ...segments.map((s) => s.poster).filter(Boolean),
+  ].filter((u, i, arr) => u && arr.indexOf(u) === i)
+
+  if (!urls.length) {
     posterReady = true
     bumpLoadProgress(40)
     tryFinishLoading()
     return
   }
-  const img = new Image()
-  img.onload = () => {
-    posterReady = true
-    bumpLoadProgress(42, '画面加载完成')
-    tryFinishLoading()
+
+  let left = urls.length
+  let firstDone = false
+  const markOne = (isFirst) => {
+    left -= 1
+    if (isFirst && !firstDone) {
+      firstDone = true
+      posterReady = true
+      bumpLoadProgress(42, '画面加载完成')
+      tryFinishLoading()
+    }
+    if (left <= 0) bumpLoadProgress(48)
   }
-  img.onerror = () => {
-    posterReady = true
-    bumpLoadProgress(35)
-    tryFinishLoading()
-  }
-  img.src = config.poster
+
+  urls.forEach((src, i) => {
+    const img = new Image()
+    img.onload = () => markOne(i === 0)
+    img.onerror = () => markOne(i === 0)
+    img.src = src
+  })
 }
 
 /** 仅在安全环境挂载视频地址，避免劫持浏览器扫描到 .mp4/.webm */
 const attachVideoSources = async () => {
   if (usePosterBackdrop) return
-  const video = videoRef.value
-  if (!video) return
 
-  applyInlineVideoAttrs(video)
-  const { homeStoryVideoSources } = await import('@/config/homeStoryVideo')
-  while (video.firstChild) video.removeChild(video.firstChild)
-  homeStoryVideoSources.forEach((source) => {
-    const el = document.createElement('source')
-    el.src = source.src
-    el.type = source.type
-    video.appendChild(el)
+  const mod = await import('@/config/homeStoryVideo')
+  const list = Array.isArray(mod.homeStoryVideoSources) ? mod.homeStoryVideoSources : []
+  media.setPlaylist(list)
+  if (!list.length) {
+    metaReady = true
+    canPlayReady = true
+    bumpLoadProgress(90)
+    tryFinishLoading()
+    return
+  }
+
+  bumpLoadProgress(42, '缓冲第 1 段…')
+  clipLoadProgress.value = 8
+  clipReady.value = false
+  activeBufferIndex.value = 0
+  await nextTick()
+
+  let tries = 0
+  while (!media.getActiveVideo() && tries < 40) {
+    await new Promise((r) => setTimeout(r, 50))
+    tries += 1
+  }
+
+  const ok = await media.prepareFirst({
+    onProgress: (ratio) => {
+      bumpLoadProgress(42 + Math.min(50, ratio * 50))
+      clipLoadProgress.value = Math.min(96, Math.round(ratio * 100))
+    },
   })
-  video.load()
+  metaReady = true
+  canPlayReady = Boolean(ok)
+  clipLoadProgress.value = canPlayReady ? 100 : Math.max(clipLoadProgress.value, 70)
+  // 进页后由 selectSegmentPoster 再精确加载；此处先放开按钮避免卡死
+  clipReady.value = Boolean(ok)
+  bumpLoadProgress(canPlayReady ? 96 : 78, canPlayReady ? '即将开始' : '网络较慢，准备进入…')
+  activeBufferIndex.value = media.getActiveBufferIndex()
+
+  tryFinishLoading()
 }
 
 onMounted(() => {
@@ -908,6 +1131,7 @@ onUnmounted(() => {
   clearTypeTimers()
   clearStartPlayTimer()
   clearLoadFailSafeTimer()
+  media.dispose()
   if (loadRaf) cancelAnimationFrame(loadRaf)
   setHomeChromeHidden(false)
   document.body.style.overflow = ''
@@ -1085,6 +1309,15 @@ onUnmounted(() => {
   to { opacity: 1; transform: translateY(0); letter-spacing: 0.08em; }
 }
 
+.story-home__video-stack {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #0b0b0f;
+  /* 不用 display:none，避免后台段停止缓冲 */
+  overflow: hidden;
+}
+
 .story-home__video {
   position: absolute;
   inset: 0;
@@ -1096,10 +1329,27 @@ onUnmounted(() => {
   z-index: 0;
 }
 
+.story-home__video-stack .story-home__video {
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.2s ease;
+}
+
+.story-home__video-stack .story-home__video.is-active {
+  opacity: 1;
+  z-index: 1;
+}
+
 .story-home__video--poster {
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
+}
+
+.story-home__video--seg-poster {
+  z-index: 1;
+  pointer-events: none;
 }
 
 .story-home__veil {
@@ -1406,6 +1656,53 @@ onUnmounted(() => {
 .story-home__icon-btn[aria-pressed='true'] {
   background: #2f2a27;
   color: #faf7f2;
+}
+
+.story-home__play-btn {
+  position: relative;
+}
+
+.story-home__play-btn.is-disabled,
+.story-home__play-btn:disabled {
+  cursor: wait;
+  opacity: 0.92;
+}
+
+.story-home__play-btn.is-loading {
+  color: #1c1917;
+}
+
+.story-home__play-ring {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.story-home__play-ring-bg {
+  fill: none;
+  stroke: rgba(28, 25, 23, 0.12);
+  stroke-width: 3;
+}
+
+.story-home__play-ring-fg {
+  fill: none;
+  stroke: #1c1917;
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.2s linear;
+}
+
+.story-home__play-pct {
+  position: relative;
+  z-index: 1;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
 @media (max-width: 960px) {

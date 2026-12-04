@@ -18,6 +18,15 @@ export default defineConfig({
   },
   server: {
     port: 3020,
-    open: true
+    open: true,
+    // 首页故事视频同源代理：避免跨域 fetch/Blob 失败导致跳段卡顿
+    proxy: {
+      '/media-story': {
+        target: 'http://media.huihuoai.cn',
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/media-story/, ''),
+      },
+    },
   }
 })

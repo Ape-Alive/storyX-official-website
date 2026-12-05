@@ -28,4 +28,14 @@ RSYNC_OPTS=(-a --no-owner --no-group --delete)
 echo "==> Sync static files to ${DIST_DIR}"
 rsync "${RSYNC_OPTS[@]}" "${RELEASE_DIR}/dist/" "${DIST_DIR}/"
 
+# 提醒：首页视频依赖 nginx /media-story/ 反代；未配置时线上只能看到首帧
+if command -v curl >/dev/null 2>&1; then
+  CT="$(curl -sI -m 8 "http://127.0.0.1/media-story/huihuoai-one.mp4" 2>/dev/null | tr -d '\r' | awk -F': ' 'tolower($1)=="content-type"{print tolower($2); exit}')"
+  if [[ -n "${CT}" && "${CT}" != video/* && "${CT}" != *octet-stream* ]]; then
+    echo "WARNING: /media-story/ 未返回 video/*（当前 Content-Type: ${CT}）"
+    echo "         请把 deploy/nginx.storyx-official.conf.example 中的 location /media-story/ 配进站点 nginx 并 reload"
+    echo "         若前面还有 Cloudflare，配置后请 Purge 缓存路径 /media-story/*"
+  fi
+fi
+
 echo "==> Deploy finished"

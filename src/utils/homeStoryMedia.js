@@ -142,21 +142,90 @@ export function createHomeStoryMediaController() {
     if (keepIndex < 0) activeClip = -1
   }
 
+  const isVideoContentType = (ct = '') => {
+    const t = String(ct).toLowerCase()
+    if (!t) return false
+    if (t.includes('text/html')) return false
+    if (t.includes('application/json')) return false
+    return (
+      t.includes('video/') ||
+      t.includes('octet-stream') ||
+      t.includes('mp4') ||
+      t.includes('webm')
+    )
+  }
+
   /**
-   * 拉取可播地址：优先 Blob（秒切），失败回退同源/远程 URL
-   * @param {number} clipIndex
-   * @param {{ onProgress?: (ratio: number) => void, signal?: AbortSignal }} [opts]
+   * 探测片段是否真是视频（生产若未配 /media-story 反代，会落到 SPA 的 text/html）
+   * @returns {Promise<boolean>}
    */
-  const ensurePlayableUrl = (clipIndex, { onProgress, signal } = {}) => {
+  const probeClip = async (clipIndex, { signal } = {}) => {
+    if (disposed) return false
+    if (blobUrls.has(clipIndex)) return true
+    const src = remoteUrl(clipIndex)
+    if (!src) return false
+
+    const ac = new AbortController()
+    abortControllers.set(clipIndex, ac)
+    if (signal) {
+      if (signal.aborted) ac.abort()
+      else signal.addEventListener('abort', () => ac.abort(), { once: true })
+    }
+
+    try {
+      const res = await fetch(src, {
+        method: 'GET',
+        headers: { Range: 'bytes=0-1' },
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        signal: ac.signal,
+      })
+      if (!(res.ok || res.status === 206)) return false
+      const ct = res.headers.get('content-type') || ''
+      // 读一点点 body，尽快释放连接
+      try {
+        await res.arrayBuffer()
+      } catch (_) {
+        /* ignore */
+      }
+      if (isVideoContentType(ct)) return true
+      // 少数网关 Range 不带类型但 206：再试 HEAD
+      if (res.status === 206 && !ct) return true
+      return false
+    } catch (err) {
+      if (err?.name === 'AbortError' || ac.signal.aborted) return false
+      return false
+    } finally {
+      if (abortControllers.get(clipIndex) === ac) {
+        abortControllers.delete(clipIndex)
+      }
+    }
+  }
+
+  /**
+   * 拉取可播地址：优先已有 Blob；否则返回同源直链供边下边播（不再强依赖整段下载）
+   * 若强制 blob：校验 Content-Type，避免把 SPA HTML 当成 mp4
+   * @param {number} clipIndex
+   * @param {{ onProgress?: (ratio: number) => void, signal?: AbortSignal, preferBlob?: boolean }} [opts]
+   */
+  const ensurePlayableUrl = (clipIndex, { onProgress, signal, preferBlob = false } = {}) => {
     if (disposed) return Promise.resolve('')
     if (blobUrls.has(clipIndex)) {
       onProgress?.(1)
       return Promise.resolve(blobUrls.get(clipIndex))
     }
-    if (jobs.has(clipIndex)) return jobs.get(clipIndex)
 
     const src = remoteUrl(clipIndex)
     if (!src) return Promise.resolve('')
+
+    // 默认边下边播：立刻返回直链，由 <video> 自己缓冲
+    if (!preferBlob) {
+      onProgress?.(1)
+      return Promise.resolve(src)
+    }
+
+    if (jobs.has(clipIndex)) return jobs.get(clipIndex)
 
     const ac = new AbortController()
     abortControllers.set(clipIndex, ac)
@@ -179,6 +248,11 @@ export function createHomeStoryMediaController() {
           signal: ac.signal,
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
+
+        const ct = res.headers.get('content-type') || ''
+        if (!isVideoContentType(ct)) {
+          throw new Error(`Not a video: ${ct || 'unknown'}`)
+        }
 
         const total = Number(res.headers.get('content-length') || 0)
         let blob
@@ -209,6 +283,8 @@ export function createHomeStoryMediaController() {
         onProgress?.(1)
 
         if (disposed || ac.signal.aborted) return ''
+        // 极小「视频」多半是 HTML 误判
+        if (blob.size < 1024) throw new Error('Video too small')
         revokeBlob(clipIndex)
         const obj = URL.createObjectURL(blob)
         blobUrls.set(clipIndex, obj)
@@ -217,7 +293,7 @@ export function createHomeStoryMediaController() {
         if (err?.name === 'AbortError' || ac.signal.aborted) {
           return ''
         }
-        // 失败则回退直链，让 video 自己边下边播
+        // 失败回退直链
         onProgress?.(1)
         return src
       } finally {
@@ -226,7 +302,6 @@ export function createHomeStoryMediaController() {
         }
       }
     })().finally(() => {
-      // 避免 abort 后新 job 被旧 finally 误删
       if (jobs.get(clipIndex) === job) jobs.delete(clipIndex)
     })
 
@@ -260,36 +335,23 @@ export function createHomeStoryMediaController() {
   }
 
   /**
-   * 进页：只准备第 1 段（可边下边播），尽快可进入
+   * 进页：只准备第 1 段（边下边播），尽快可进入
    */
   const prepareFirst = async ({ onProgress } = {}) => {
     if (!playlist.length || !buffers[0]) return false
     activeBuf = 0
     activeClip = 0
 
-    // 先挂同源 URL 快速出画，同时后台把整段打成 Blob
+    onProgress?.(0.2)
+    const playable = await probeClip(0)
+    onProgress?.(0.45)
+    if (!playable) {
+      // 反代未配置时不要挂 HTML，否则后续「假成功」
+      return false
+    }
+
     const progressive = remoteUrl(0)
     const mounted = await mountOnBuffer(0, progressive, { muted: true })
-    onProgress?.(0.55)
-
-    // 不阻塞进页：后台升级 blob
-    ensurePlayableUrl(0, {
-      onProgress: (r) => onProgress?.(0.55 + r * 0.4),
-    }).then(async (url) => {
-      if (disposed || activeClip !== 0) return
-      if (!url || url === progressive) return
-      // 仅当仍停在开头附近时升级，避免打断已播放进度
-      const v = buffers[activeBuf]
-      if (v && (v.currentTime || 0) < 0.35) {
-        const wasPaused = v.paused
-        await mountOnBuffer(activeBuf, url, { muted: v.muted })
-        if (!wasPaused) {
-          const p = v.play()
-          if (p?.catch) p.catch(() => {})
-        }
-      }
-    })
-
     onProgress?.(mounted ? 0.92 : 0.7)
     return mounted || (buffers[0]?.readyState || 0) >= 2
   }
@@ -489,7 +551,9 @@ export function createHomeStoryMediaController() {
     switchToClip,
     pauseActive,
     setMuted,
+    probeClip,
     ensurePlayableUrl,
+    remoteUrl,
     dispose,
     get playlistLength() {
       return playlist.length

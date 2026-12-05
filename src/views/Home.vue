@@ -603,16 +603,21 @@ const loadClipForSegment = async (index) => {
   clipLoadProgress.value = Math.max(4, clipLoadProgress.value > 0 ? 8 : 4)
 
   try {
-    const url = await media.ensurePlayableUrl(index, {
-      onProgress: (ratio) => {
-        if (token !== clipLoadToken) return
-        clipLoadProgress.value = Math.min(96, Math.max(8, Math.round(ratio * 100)))
-      },
-    })
+    // 先探测 /media-story 是否真是视频（未配 nginx 反代时会返回首页 HTML）
+    clipLoadProgress.value = 12
+    const playable = await media.probeClip(index)
     if (token !== clipLoadToken) return
-    // 被切段 abort：交给新的 selectSegmentPoster，这里不再改 UI
-    if (!url) return
+    if (!playable) {
+      clipReady.value = false
+      clipLoadProgress.value = 0
+      console.warn(
+        `[HomeStory] 片段 ${index + 1} 无法加载：请确认线上已配置 /media-story/ 反代到 media.huihuoai.cn`,
+      )
+      return
+    }
 
+    clipLoadProgress.value = 35
+    // 边下边播：挂同源地址，等 canplay 后自动播放（不再等整段 Blob）
     const video = await media.switchToClip(index, {
       muted: true,
       fromStart: true,
@@ -620,24 +625,20 @@ const loadClipForSegment = async (index) => {
     })
     if (token !== clipLoadToken) return
     activeBufferIndex.value = media.getActiveBufferIndex()
-    if (video) {
-      try {
-        video.pause()
-        video.currentTime = 0
-      } catch (_) {
-        /* ignore */
-      }
+
+    if (!video || (video.readyState || 0) < 2) {
+      clipReady.value = false
+      clipLoadProgress.value = 0
+      return
     }
+
     clipLoadProgress.value = 100
     clipReady.value = true
-    // 当前段加载完 → 自动播放
     await playSegment(index, { fromStart: true })
   } catch (_) {
     if (token !== clipLoadToken) return
-    clipLoadProgress.value = 100
-    clipReady.value = true
-    // 失败也尝试直出播放
-    await playSegment(index, { fromStart: true })
+    clipReady.value = false
+    clipLoadProgress.value = 0
   }
 }
 

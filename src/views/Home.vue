@@ -604,7 +604,7 @@ const loadClipForSegment = async (index) => {
 
   try {
     // 先探测 /media-story 是否真是视频（未配 nginx 反代时会返回首页 HTML）
-    clipLoadProgress.value = 12
+    clipLoadProgress.value = 10
     const playable = await media.probeClip(index)
     if (token !== clipLoadToken) return
     if (!playable) {
@@ -616,8 +616,21 @@ const loadClipForSegment = async (index) => {
       return
     }
 
-    clipLoadProgress.value = 35
-    // 边下边播：挂同源地址，等 canplay 后自动播放（不再等整段 Blob）
+    /**
+     * 当前 CDN 片源 moov 在文件尾，<video src> 边下边播会一直等不到 canplay。
+     * 因此整段拉成 Blob（播放按钮显示进度），就绪后再自动播放。
+     * 片源用 ffmpeg -movflags +faststart 处理后，可改回 preferBlob:false。
+     */
+    const url = await media.ensurePlayableUrl(index, {
+      preferBlob: true,
+      onProgress: (ratio) => {
+        if (token !== clipLoadToken) return
+        clipLoadProgress.value = Math.min(96, Math.max(12, Math.round(ratio * 100)))
+      },
+    })
+    if (token !== clipLoadToken) return
+    if (!url) return
+
     const video = await media.switchToClip(index, {
       muted: true,
       fromStart: true,
@@ -625,11 +638,13 @@ const loadClipForSegment = async (index) => {
     })
     if (token !== clipLoadToken) return
     activeBufferIndex.value = media.getActiveBufferIndex()
-
-    if (!video || (video.readyState || 0) < 2) {
-      clipReady.value = false
-      clipLoadProgress.value = 0
-      return
+    if (video) {
+      try {
+        video.pause()
+        video.currentTime = 0
+      } catch (_) {
+        /* ignore */
+      }
     }
 
     clipLoadProgress.value = 100

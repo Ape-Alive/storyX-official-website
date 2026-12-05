@@ -335,25 +335,18 @@ export function createHomeStoryMediaController() {
   }
 
   /**
-   * 进页：只准备第 1 段（边下边播），尽快可进入
+   * 进页：只探测第 1 段是否可访问，尽快结束加载层
+   * （片源若 moov 在文件尾，挂 video 直链会一直等不到 canplay，不能在进页阶段硬等）
    */
   const prepareFirst = async ({ onProgress } = {}) => {
     if (!playlist.length || !buffers[0]) return false
     activeBuf = 0
-    activeClip = 0
+    activeClip = -1
 
-    onProgress?.(0.2)
+    onProgress?.(0.35)
     const playable = await probeClip(0)
-    onProgress?.(0.45)
-    if (!playable) {
-      // 反代未配置时不要挂 HTML，否则后续「假成功」
-      return false
-    }
-
-    const progressive = remoteUrl(0)
-    const mounted = await mountOnBuffer(0, progressive, { muted: true })
-    onProgress?.(mounted ? 0.92 : 0.7)
-    return mounted || (buffers[0]?.readyState || 0) >= 2
+    onProgress?.(playable ? 0.92 : 0.6)
+    return playable
   }
 
   const pumpWarm = async () => {

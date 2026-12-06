@@ -145,7 +145,6 @@ const registerForm = reactive({
   activationCode: '',
   inviteCode: '',
   verificationCode: '',
-  deviceFingerprint: '' // 可选，暂时留空
 })
 
 onMounted(() => {
@@ -254,7 +253,8 @@ const handleRegister = async () => {
         email: registerForm.email,
         password: registerForm.password,
         verificationCode: registerForm.verificationCode,
-        deviceFingerprint: registerForm.deviceFingerprint || undefined
+        // 官网不占用桌面设备额度
+        clientChannel: 'website',
       }
       if (registerForm.activationCode?.trim()) {
         payload.activationCode = registerForm.activationCode.trim()

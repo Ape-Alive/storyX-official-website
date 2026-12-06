@@ -20,7 +20,7 @@ export const sendRegisterCode = (email) => {
  * @param {string} data.password - 密码（6-50个字符）
  * @param {string} [data.activationCode] - 激活码（选填，填写则核销并绑定套餐）
  * @param {string} data.verificationCode - 6位数字邮箱验证码
- * @param {string} [data.deviceFingerprint] - 设备指纹（可选）
+ * @param {string} [data.clientChannel] - 客户端渠道；官网传 website，不占用设备位
  * @returns {Promise}
  */
 export const register = (data) => {
@@ -78,7 +78,7 @@ export const resetPassword = (data) => {
  * @param {string} data.password - 用户密码
  * @param {string} data.captchaCode - 4位图形验证码
  * @param {string} data.sessionId - 验证码会话ID
- * @param {string} [data.deviceFingerprint] - 设备指纹（可选）
+ * @param {string} [data.clientChannel] - 客户端渠道；官网传 website，不占用设备位
  * @returns {Promise}
  */
 export const login = (data) => {

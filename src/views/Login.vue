@@ -103,7 +103,6 @@ const loginForm = reactive({
   password: '',
   captchaCode: '',
   sessionId: '',
-  deviceFingerprint: '' // 可选，暂时留空
 })
 
 const loginRules = {
@@ -156,7 +155,8 @@ const handleLogin = async () => {
         password: loginForm.password,
         captchaCode: loginForm.captchaCode,
         sessionId: loginForm.sessionId,
-        deviceFingerprint: loginForm.deviceFingerprint || undefined
+        // 官网不占用桌面设备额度
+        clientChannel: 'website',
       })
 
       if (response.success && response.data) {

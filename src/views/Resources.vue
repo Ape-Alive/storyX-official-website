@@ -93,7 +93,12 @@
       </aside>
 
       <main class="resources-main">
-        <div class="resources-sort" role="tablist" aria-label="资源排序">
+        <div
+          v-if="activeCategory === 'all'"
+          class="resources-sort"
+          role="tablist"
+          aria-label="资源排序"
+        >
           <button
             v-for="tab in sortTabs"
             :key="tab.id"
@@ -135,9 +140,25 @@
                 v-for="item in videos"
                 :key="item.id"
                 class="resources-video"
+                role="button"
+                tabindex="0"
+                @click="openVideoPlayer(item)"
+                @keydown.enter.prevent="openVideoPlayer(item)"
+                @keydown.space.prevent="openVideoPlayer(item)"
               >
                 <div class="resources-video__cover">
-                  <img :src="item.cover" :alt="item.title" loading="lazy" />
+                  <img
+                    v-if="item.cover"
+                    :src="item.cover"
+                    :alt="item.title"
+                    loading="lazy"
+                  />
+                  <div v-else class="resources-video__placeholder" aria-hidden="true" />
+                  <span class="resources-video__play" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M8 5.5v13l11-6.5L8 5.5z" />
+                    </svg>
+                  </span>
                   <span v-if="item.duration" class="resources-video__duration">{{ item.duration }}</span>
                 </div>
                 <h3 class="resources-video__title">{{ item.title }}</h3>
@@ -281,11 +302,54 @@
         </template>
       </main>
     </div>
+
+    <Teleport to="body">
+      <div
+        v-if="playerVisible"
+        class="resources-player-overlay"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="playerTitle || '视频播放'"
+        @click.self="closeVideoPlayer"
+      >
+        <div class="resources-player">
+          <div class="resources-player__bar">
+            <p class="resources-player__title">{{ playerTitle }}</p>
+            <button
+              type="button"
+              class="resources-player__close"
+              aria-label="关闭"
+              @click="closeVideoPlayer"
+            >
+              ×
+            </button>
+          </div>
+          <div class="resources-player__frame">
+            <iframe
+              v-if="playerMode === 'iframe' && playerSrc"
+              :src="playerSrc"
+              allow="fullscreen; accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+              referrerpolicy="strict-origin-when-cross-origin"
+              title="video-player"
+            />
+            <video
+              v-else-if="playerMode === 'video' && playerSrc"
+              :src="playerSrc"
+              controls
+              autoplay
+              playsinline
+            />
+            <p v-else class="resources-player__empty">暂无法播放该视频</p>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   getWebsiteResourcesOverview,
   getWebsiteResourcesByCategory,
@@ -317,6 +381,11 @@ const docs = ref([])
 const camera = ref([])
 const styles = ref([])
 
+const playerVisible = ref(false)
+const playerTitle = ref('')
+const playerSrc = ref('')
+const playerMode = ref('') // iframe | video
+
 let requestSeq = 0
 
 const showSection = (id) => activeCategory.value === 'all' || activeCategory.value === id
@@ -331,6 +400,43 @@ const formatCount = (n) => {
 const isVideoUrl = (url) =>
   /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(String(url || ''))
 
+const decodeEntities = (str) => {
+  let out = String(str || '')
+  for (let i = 0; i < 3; i += 1) {
+    const next = out
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#0*39;/g, "'")
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+    if (next === out) break
+    out = next
+  }
+  return out
+}
+
+const extractEmbedSrc = (raw) => {
+  const text = decodeEntities(raw).trim()
+  if (!text) return null
+  if (/<iframe/i.test(text)) {
+    const m = text.match(/\ssrc\s*=\s*(["'])(.*?)\1/i) || text.match(/\ssrc\s*=\s*([^\s>]+)/i)
+    let src = decodeEntities(m?.[2] || m?.[1] || '').trim()
+    if (!src) return null
+    if (src.startsWith('//')) src = `https:${src}`
+    try {
+      const u = new URL(src)
+      if (u.protocol === 'http:') u.protocol = 'https:'
+      if (u.protocol !== 'https:') return null
+      return u.toString()
+    } catch {
+      return null
+    }
+  }
+  if (/^https:\/\//i.test(text)) return text
+  if (text.startsWith('//')) return `https:${text}`
+  return null
+}
+
 const pickDocIcon = (item) => {
   const hay = `${item.format || ''} ${item.structureName || ''} ${item.title || ''}`.toLowerCase()
   if (/api|开发|接口/.test(hay)) return 'code'
@@ -339,13 +445,41 @@ const pickDocIcon = (item) => {
   return 'book'
 }
 
-const mapVideo = (item) => ({
-  id: item.id,
-  title: item.title,
-  duration: item.duration || '',
-  views: formatCount(item.playCount),
-  cover: item.coverUrl || FALLBACK_COVER,
-})
+const mapVideo = (item) => {
+  const embedSrc = item.embedSrc || extractEmbedSrc(item.videoUrl)
+  return {
+    id: item.id,
+    title: item.title,
+    duration: item.duration || '',
+    views: formatCount(item.playCount),
+    // 无封面时不套用无关业务图，留给占位层
+    cover: item.coverUrl || '',
+    embedSrc,
+    videoUrl: item.videoUrl || '',
+  }
+}
+
+const openVideoPlayer = (item) => {
+  const src = item.embedSrc || extractEmbedSrc(item.videoUrl)
+  if (!src) return
+  playerTitle.value = item.title || '视频播放'
+  playerSrc.value = src
+  playerMode.value = isVideoUrl(src) ? 'video' : 'iframe'
+  playerVisible.value = true
+  document.body.style.overflow = 'hidden'
+}
+
+const closeVideoPlayer = () => {
+  playerVisible.value = false
+  playerSrc.value = ''
+  playerMode.value = ''
+  playerTitle.value = ''
+  document.body.style.overflow = ''
+}
+
+const onEscClose = (e) => {
+  if (e.key === 'Escape' && playerVisible.value) closeVideoPlayer()
+}
 
 const mapDoc = (item) => ({
   id: item.id,
@@ -370,8 +504,12 @@ const mapStyle = (item) => ({
   cover: item.coverUrl || FALLBACK_COVER,
 })
 
-const applyCategories = (list) => {
+const categoryTotalsReady = ref(false)
+
+const applyCategoryTotals = (list) => {
   if (!Array.isArray(list) || !list.length) return
+  // 侧栏数字只采用「全量上架数」，首次写入后不再随筛选条件改动
+  if (categoryTotalsReady.value) return
   const byId = new Map(list.map((c) => [c.id, c]))
   categories.value = resourceCategorySkeleton.map((base) => {
     const hit = byId.get(base.id)
@@ -382,6 +520,7 @@ const applyCategories = (list) => {
       count: hit?.count ?? 0,
     }
   })
+  categoryTotalsReady.value = true
 }
 
 const clearLists = () => {
@@ -403,7 +542,7 @@ const loadOverview = async () => {
     })
     if (seq !== requestSeq) return
     if (res?.success && res.data) {
-      applyCategories(res.data.categories)
+      applyCategoryTotals(res.data.categories)
       hotTags.value = (res.data.hotTags || []).map((t) => t.name).filter(Boolean)
       videos.value = (res.data.sections?.videos?.items || []).map(mapVideo)
       docs.value = (res.data.sections?.docs?.items || []).map(mapDoc)
@@ -425,8 +564,9 @@ const loadCategory = async (category) => {
   loading.value = true
   clearLists()
   try {
+    // 分类/查看更多无排序 Tab，固定按最新拉取，避免仍沿用「精选」过滤导致列表变少
     const res = await getWebsiteResourcesByCategory(category, {
-      sort: activeSort.value,
+      sort: 'latest',
       keyword: query.value || undefined,
       tag: activeTag.value || undefined,
       page: 1,
@@ -438,13 +578,6 @@ const loadCategory = async (category) => {
     if (category === 'docs') docs.value = items.map(mapDoc)
     if (category === 'camera') camera.value = items.map(mapCamera)
     if (category === 'styles') styles.value = items.map(mapStyle)
-
-    // 同步当前类计数
-    if (res?.data?.total != null) {
-      categories.value = categories.value.map((c) =>
-        c.id === category ? { ...c, count: res.data.total } : c,
-      )
-    }
   } catch {
     if (seq !== requestSeq) return
     clearLists()
@@ -469,7 +602,14 @@ const toggleTag = (tag) => {
 }
 
 watch([activeSort, query, activeTag, activeCategory], reload)
-onMounted(reload)
+onMounted(() => {
+  reload()
+  window.addEventListener('keydown', onEscClose)
+})
+onUnmounted(() => {
+  window.removeEventListener('keydown', onEscClose)
+  document.body.style.overflow = ''
+})
 </script>
 
 <style scoped>
@@ -808,6 +948,13 @@ onMounted(reload)
 
 .resources-video {
   min-width: 0;
+  cursor: pointer;
+}
+
+.resources-video:focus-visible {
+  outline: 2px solid rgba(47, 42, 39, 0.45);
+  outline-offset: 4px;
+  border-radius: 12px;
 }
 
 .resources-video__cover {
@@ -819,7 +966,8 @@ onMounted(reload)
   margin-bottom: 10px;
 }
 
-.resources-video__cover img {
+.resources-video__cover img,
+.resources-video__placeholder {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -827,8 +975,38 @@ onMounted(reload)
   transition: transform 0.35s ease;
 }
 
+.resources-video__placeholder {
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.16), transparent 45%),
+    linear-gradient(145deg, #3f3a36, #1c1917);
+}
+
 .resources-video:hover .resources-video__cover img {
   transform: scale(1.04);
+}
+
+.resources-video__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.resources-video__play svg {
+  width: 44px;
+  height: 44px;
+  padding: 12px 10px 12px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.resources-video:hover .resources-video__play svg {
+  transform: scale(1.06);
+  background: rgba(0, 0, 0, 0.68);
 }
 
 .resources-video__duration {
@@ -1044,6 +1222,95 @@ onMounted(reload)
 
   .resources-doc__arrow {
     display: none;
+  }
+}
+</style>
+
+<style>
+.resources-player-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(12, 10, 9, 0.62);
+  backdrop-filter: blur(6px);
+}
+
+.resources-player {
+  width: min(920px, 100%);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #111;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+.resources-player__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #1a1a1a;
+}
+
+.resources-player__title {
+  margin: 0;
+  min-width: 0;
+  color: #f5f5f4;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resources-player__close {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f4;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.resources-player__close:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.resources-player__frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.resources-player__frame iframe,
+.resources-player__frame video {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.resources-player__empty {
+  margin: 0;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: rgba(245, 245, 244, 0.7);
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .resources-player-overlay {
+    padding: 12px;
   }
 }
 </style>

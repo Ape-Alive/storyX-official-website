@@ -4,10 +4,21 @@
 import request from '@/utils/request'
 
 /**
+ * 获取当前开启的支付方式
+ * @returns {Promise<{ data: Array<{ method: string, label: string, description?: string }> }>}
+ */
+export const getPaymentMethods = () => {
+  return request({
+    url: '/user/payments/methods',
+    method: 'get'
+  })
+}
+
+/**
  * 发起支付
  * @param {string} orderId
  * @param {{
- *   paymentMethod: 'alipay',
+ *   paymentMethod: 'alipay' | 'wechat',
  *   returnUrl?: string,
  *   device?: string
  * }} data

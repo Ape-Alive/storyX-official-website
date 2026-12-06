@@ -27,28 +27,37 @@
 
       <div v-if="step === 'method'" class="checkout__methods">
         <p class="checkout__label">支付方式</p>
-        <div class="checkout__method is-active is-static">
-          <span class="checkout__method-name">支付宝</span>
+        <p v-if="methodsLoading" class="checkout__hint">加载支付方式…</p>
+        <p v-else-if="!paymentMethods.length" class="checkout__hint">暂无可用支付方式，请稍后再试</p>
+        <button
+          v-for="item in paymentMethods"
+          :key="item.method"
+          type="button"
+          class="checkout__method"
+          :class="{ 'is-active': selectedMethod === item.method }"
+          @click="selectedMethod = item.method"
+        >
+          <span class="checkout__method-name">{{ item.label }}</span>
           <span class="checkout__method-desc">{{
-            isMobile ? '跳转支付宝完成支付' : '扫码 / 跳转支付'
+            methodDesc(item)
           }}</span>
-        </div>
+        </button>
       </div>
 
       <div v-else-if="step === 'paying'" class="checkout__paying">
         <!-- 移动端：优先跳转，不展示二维码 -->
         <template v-if="isMobile && jumpPayUrl">
-          <p class="checkout__label">正在跳转支付宝…</p>
+          <p class="checkout__label">正在跳转{{ selectedMethodLabel }}…</p>
           <a class="checkout__link" :href="jumpPayUrl" rel="noopener noreferrer">
             若未自动跳转，点击这里继续支付
           </a>
         </template>
         <template v-else-if="!isMobile && qrImageSrc">
-          <p class="checkout__label">请使用支付宝扫码支付</p>
+          <p class="checkout__label">请使用{{ selectedMethodLabel }}扫码支付</p>
           <img class="checkout__qr" :src="qrImageSrc" alt="支付二维码" />
         </template>
         <template v-else-if="jumpPayUrl">
-          <p class="checkout__label">已打开支付宝支付页面，请完成支付</p>
+          <p class="checkout__label">已打开{{ selectedMethodLabel }}支付页面，请完成支付</p>
           <a class="checkout__link" :href="jumpPayUrl" target="_blank" rel="noopener noreferrer">
             若未自动跳转，点击这里继续支付
           </a>
@@ -75,6 +84,7 @@
           v-if="step === 'method'"
           type="primary"
           :loading="paying"
+          :disabled="!selectedMethod || !paymentMethods.length"
           class="checkout__pay-btn"
           @click="startPay"
         >
@@ -100,7 +110,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { createOrder, cancelOrder } from '@/api/order'
-import { createPayment, queryPaymentStatus } from '@/api/payment'
+import { createPayment, getPaymentMethods, queryPaymentStatus } from '@/api/payment'
 import { useDevice } from '@/utils/device'
 import { getPackagePayableAmount, getPackageDiscountInfo, formatPackagePrice, formatDiscountLabel } from '@/utils/packagePrice'
 
@@ -119,8 +129,6 @@ const emit = defineEmits(['update:visible', 'success', 'close'])
 const router = useRouter()
 const { isMobile } = useDevice()
 const dialogWidth = computed(() => (isMobile.value ? '100%' : '440px'))
-/** 当前仅支持支付宝 */
-const PAYMENT_METHOD = 'alipay'
 
 const step = ref('method')
 const paying = ref(false)
@@ -131,7 +139,38 @@ const orderNo = ref('')
 const paymentId = ref('')
 const qrCodeUrl = ref('')
 const payUrl = ref('')
+const paymentMethods = ref([])
+const selectedMethod = ref('')
+const methodsLoading = ref(false)
 let pollTimer = null
+
+const selectedMethodLabel = computed(() => {
+  const hit = paymentMethods.value.find((m) => m.method === selectedMethod.value)
+  return hit?.label || '支付'
+})
+
+const methodDesc = (item) => {
+  if (item?.description) return item.description
+  if (item?.method === 'wechat') return isMobile.value ? '跳转微信完成支付' : '扫码支付'
+  return isMobile.value ? '跳转完成支付' : '扫码 / 跳转支付'
+}
+
+const loadPaymentMethods = async () => {
+  methodsLoading.value = true
+  try {
+    const res = await getPaymentMethods()
+    const list = Array.isArray(res?.data) ? res.data : []
+    paymentMethods.value = list
+    if (!list.find((m) => m.method === selectedMethod.value)) {
+      selectedMethod.value = list[0]?.method || ''
+    }
+  } catch (e) {
+    paymentMethods.value = []
+    selectedMethod.value = ''
+  } finally {
+    methodsLoading.value = false
+  }
+}
 
 const qrImageSrc = computed(() => {
   const url = qrCodeUrl.value || ''
@@ -139,6 +178,10 @@ const qrImageSrc = computed(() => {
   if (url.startsWith('data:image')) return url
   if (/^https?:\/\//i.test(url) && /\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(url)) return url
   if (/^https?:\/\/[^/]*zpayz\.cn\/qrcode\//i.test(url)) return url
+  // 官方支付宝 precreate 码串兜底（后端通常会直接返回 data:image）
+  if (/^https?:\/\/qr\.alipay\.com\//i.test(url)) {
+    return `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(url)}`
+  }
   return ''
 })
 
@@ -214,8 +257,10 @@ const resetState = () => {
 watch(
   () => props.visible,
   (v) => {
-    if (v) resetState()
-    else stopPoll()
+    if (v) {
+      resetState()
+      loadPaymentMethods()
+    } else stopPoll()
   }
 )
 
@@ -284,7 +329,7 @@ const startPoll = () => {
 }
 
 const startPay = async () => {
-  if (!props.pkg?.id || paying.value) return
+  if (!props.pkg?.id || paying.value || !selectedMethod.value) return
   paying.value = true
   errorMessage.value = ''
 
@@ -300,7 +345,7 @@ const startPay = async () => {
     orderNo.value = order.orderNo || ''
 
     const payRes = await createPayment(order.id, {
-      paymentMethod: PAYMENT_METHOD,
+      paymentMethod: selectedMethod.value,
       returnUrl: returnUrl(),
       device: isMobile.value ? 'mobile' : 'pc'
     })
@@ -441,10 +486,6 @@ defineExpose({ PENDING_KEY })
   cursor: pointer;
   text-align: left;
   transition: border-color 0.2s, background 0.2s;
-}
-
-.checkout__method.is-static {
-  cursor: default;
 }
 
 .checkout__method.is-active {

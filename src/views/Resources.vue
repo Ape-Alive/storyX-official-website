@@ -108,199 +108,355 @@
           </button>
         </div>
 
-        <section
-          v-if="showSection('videos')"
-          class="resources-section"
-          aria-labelledby="resources-videos-title"
-        >
-          <div class="resources-section__head">
-            <div>
-              <h2 id="resources-videos-title" class="resources-section__title">教程视频</h2>
-              <p class="resources-section__desc">从入门到进阶，系统掌握绘火创作能力</p>
-            </div>
-            <button type="button" class="resources-section__more" @click="activeCategory = 'videos'">
-              查看更多 →
-            </button>
-          </div>
-          <div class="resources-video-grid">
-            <article
-              v-for="item in filteredVideos"
-              :key="item.id"
-              class="resources-video"
-            >
-              <div class="resources-video__cover">
-                <img :src="item.cover" :alt="item.title" loading="lazy" />
-                <span class="resources-video__duration">{{ item.duration }}</span>
-              </div>
-              <h3 class="resources-video__title">{{ item.title }}</h3>
-              <p class="resources-video__meta">
-                <span>{{ item.views }} 播放</span>
-                <span>{{ item.likes }} 赞</span>
-              </p>
-            </article>
-          </div>
-          <p v-if="!filteredVideos.length" class="resources-empty">暂无匹配的教程视频</p>
-        </section>
+        <p v-if="loading" class="resources-loading">加载中…</p>
 
-        <section
-          v-if="showSection('docs')"
-          class="resources-section"
-          aria-labelledby="resources-docs-title"
-        >
-          <div class="resources-section__head">
-            <div>
-              <h2 id="resources-docs-title" class="resources-section__title">使用文档</h2>
-              <p class="resources-section__desc">功能说明与上手指南，随时查阅</p>
-            </div>
-            <button type="button" class="resources-section__more" @click="activeCategory = 'docs'">
-              查看更多 →
-            </button>
-          </div>
-          <div class="resources-doc-grid">
-            <article
-              v-for="item in filteredDocs"
-              :key="item.id"
-              class="resources-doc"
-            >
-              <span class="resources-doc__icon" aria-hidden="true">
-                <svg v-if="item.icon === 'rocket'" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 3c3 2 5 5.5 5 9.5 0 2-.5 3.5-1.2 4.8L14 21h-4l-1.8-3.7C7.5 15.5 7 14 7 12.5 7 8.5 9 5 12 3z" stroke="currentColor" stroke-width="1.6" />
-                  <path d="M10 14c-.8.8-2.2 1.2-3.5 1.2.2-1.2.6-2.4 1.3-3.2M14 14c.8.8 2.2 1.2 3.5 1.2-.2-1.2-.6-2.4-1.3-3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                </svg>
-                <svg v-else-if="item.icon === 'book'" viewBox="0 0 24 24" fill="none">
-                  <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5z" stroke="currentColor" stroke-width="1.6" />
-                  <path d="M8 7h8M8 11h8M8 15h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                </svg>
-                <svg v-else-if="item.icon === 'code'" viewBox="0 0 24 24" fill="none">
-                  <path d="M9 8L5 12l4 4M15 8l4 4-4 4M13 6l-2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <svg v-else viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
-                  <path d="M12 10.5v6M12 7.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-                </svg>
-              </span>
-              <div class="resources-doc__body">
-                <h3 class="resources-doc__title">{{ item.title }}</h3>
-                <p class="resources-doc__desc">{{ item.desc }}</p>
+        <template v-else>
+          <section
+            v-if="showSection('videos')"
+            class="resources-section"
+            aria-labelledby="resources-videos-title"
+          >
+            <div class="resources-section__head">
+              <div>
+                <h2 id="resources-videos-title" class="resources-section__title">教程视频</h2>
+                <p class="resources-section__desc">从入门到进阶，系统掌握绘火创作能力</p>
               </div>
-              <span class="resources-doc__arrow" aria-hidden="true">→</span>
-            </article>
-          </div>
-          <p v-if="!filteredDocs.length" class="resources-empty">暂无匹配的文档</p>
-        </section>
-
-        <section
-          v-if="showSection('camera')"
-          class="resources-section"
-          aria-labelledby="resources-camera-title"
-        >
-          <div class="resources-section__head">
-            <div>
-              <h2 id="resources-camera-title" class="resources-section__title">运镜库</h2>
-              <p class="resources-section__desc">常用镜头运动参考，快速套用到分镜</p>
+              <button
+                v-if="activeCategory === 'all'"
+                type="button"
+                class="resources-section__more"
+                @click="activeCategory = 'videos'"
+              >
+                查看更多 →
+              </button>
             </div>
-            <button type="button" class="resources-section__more" @click="activeCategory = 'camera'">
-              查看更多 →
-            </button>
-          </div>
-          <div class="resources-thumb-grid">
-            <article
-              v-for="item in filteredCamera"
-              :key="item.id"
-              class="resources-thumb"
-            >
-              <div class="resources-thumb__cover">
-                <img :src="item.cover" :alt="item.label" loading="lazy" />
-              </div>
-              <p class="resources-thumb__label">{{ item.label }}</p>
-            </article>
-          </div>
-          <p v-if="!filteredCamera.length" class="resources-empty">暂无匹配的运镜</p>
-        </section>
-
-        <section
-          v-if="showSection('styles')"
-          class="resources-section"
-          aria-labelledby="resources-styles-title"
-        >
-          <div class="resources-section__head">
-            <div>
-              <h2 id="resources-styles-title" class="resources-section__title">风格库</h2>
-              <p class="resources-section__desc">多样视觉风格，找到故事气质</p>
+            <div class="resources-video-grid">
+              <article
+                v-for="item in videos"
+                :key="item.id"
+                class="resources-video"
+              >
+                <div class="resources-video__cover">
+                  <img :src="item.cover" :alt="item.title" loading="lazy" />
+                  <span v-if="item.duration" class="resources-video__duration">{{ item.duration }}</span>
+                </div>
+                <h3 class="resources-video__title">{{ item.title }}</h3>
+                <p class="resources-video__meta">
+                  <span>{{ item.views }} 播放</span>
+                </p>
+              </article>
             </div>
-            <button type="button" class="resources-section__more" @click="activeCategory = 'styles'">
-              查看更多 →
-            </button>
-          </div>
-          <div class="resources-thumb-grid">
-            <article
-              v-for="item in filteredStyles"
-              :key="item.id"
-              class="resources-thumb"
-            >
-              <div class="resources-thumb__cover">
-                <img :src="item.cover" :alt="item.label" loading="lazy" />
-              </div>
-              <p class="resources-thumb__label">{{ item.label }}</p>
-            </article>
-          </div>
-          <p v-if="!filteredStyles.length" class="resources-empty">暂无匹配的风格</p>
-        </section>
+            <p v-if="!videos.length" class="resources-empty">暂无匹配的教程视频</p>
+          </section>
 
+          <section
+            v-if="showSection('docs')"
+            class="resources-section"
+            aria-labelledby="resources-docs-title"
+          >
+            <div class="resources-section__head">
+              <div>
+                <h2 id="resources-docs-title" class="resources-section__title">使用文档</h2>
+                <p class="resources-section__desc">功能说明与上手指南，随时查阅</p>
+              </div>
+              <button
+                v-if="activeCategory === 'all'"
+                type="button"
+                class="resources-section__more"
+                @click="activeCategory = 'docs'"
+              >
+                查看更多 →
+              </button>
+            </div>
+            <div class="resources-doc-grid">
+              <article
+                v-for="item in docs"
+                :key="item.id"
+                class="resources-doc"
+              >
+                <span class="resources-doc__icon" aria-hidden="true">
+                  <svg v-if="item.icon === 'rocket'" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 3c3 2 5 5.5 5 9.5 0 2-.5 3.5-1.2 4.8L14 21h-4l-1.8-3.7C7.5 15.5 7 14 7 12.5 7 8.5 9 5 12 3z" stroke="currentColor" stroke-width="1.6" />
+                    <path d="M10 14c-.8.8-2.2 1.2-3.5 1.2.2-1.2.6-2.4 1.3-3.2M14 14c.8.8 2.2 1.2 3.5 1.2-.2-1.2-.6-2.4-1.3-3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                  </svg>
+                  <svg v-else-if="item.icon === 'book'" viewBox="0 0 24 24" fill="none">
+                    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5z" stroke="currentColor" stroke-width="1.6" />
+                    <path d="M8 7h8M8 11h8M8 15h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                  </svg>
+                  <svg v-else-if="item.icon === 'code'" viewBox="0 0 24 24" fill="none">
+                    <path d="M9 8L5 12l4 4M15 8l4 4-4 4M13 6l-2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <svg v-else viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
+                    <path d="M12 10.5v6M12 7.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <div class="resources-doc__body">
+                  <h3 class="resources-doc__title">{{ item.title }}</h3>
+                  <p class="resources-doc__desc">{{ item.desc }}</p>
+                </div>
+                <span class="resources-doc__arrow" aria-hidden="true">→</span>
+              </article>
+            </div>
+            <p v-if="!docs.length" class="resources-empty">暂无匹配的文档</p>
+          </section>
+
+          <section
+            v-if="showSection('camera')"
+            class="resources-section"
+            aria-labelledby="resources-camera-title"
+          >
+            <div class="resources-section__head">
+              <div>
+                <h2 id="resources-camera-title" class="resources-section__title">运镜库</h2>
+                <p class="resources-section__desc">常用镜头运动参考，快速套用到分镜</p>
+              </div>
+              <button
+                v-if="activeCategory === 'all'"
+                type="button"
+                class="resources-section__more"
+                @click="activeCategory = 'camera'"
+              >
+                查看更多 →
+              </button>
+            </div>
+            <div class="resources-thumb-grid">
+              <article
+                v-for="item in camera"
+                :key="item.id"
+                class="resources-thumb"
+              >
+                <div class="resources-thumb__cover">
+                  <video
+                    v-if="item.isVideo"
+                    :src="item.cover"
+                    muted
+                    loop
+                    playsinline
+                    preload="metadata"
+                    @mouseenter="($event) => $event.target.play?.()"
+                    @mouseleave="($event) => { $event.target.pause?.(); $event.target.currentTime = 0 }"
+                  />
+                  <img v-else :src="item.cover" :alt="item.label" loading="lazy" />
+                </div>
+                <p class="resources-thumb__label">{{ item.label }}</p>
+              </article>
+            </div>
+            <p v-if="!camera.length" class="resources-empty">暂无匹配的运镜</p>
+          </section>
+
+          <section
+            v-if="showSection('styles')"
+            class="resources-section"
+            aria-labelledby="resources-styles-title"
+          >
+            <div class="resources-section__head">
+              <div>
+                <h2 id="resources-styles-title" class="resources-section__title">风格库</h2>
+                <p class="resources-section__desc">多样视觉风格，找到故事气质</p>
+              </div>
+              <button
+                v-if="activeCategory === 'all'"
+                type="button"
+                class="resources-section__more"
+                @click="activeCategory = 'styles'"
+              >
+                查看更多 →
+              </button>
+            </div>
+            <div class="resources-thumb-grid">
+              <article
+                v-for="item in styles"
+                :key="item.id"
+                class="resources-thumb"
+              >
+                <div class="resources-thumb__cover">
+                  <img :src="item.cover" :alt="item.label" loading="lazy" />
+                </div>
+                <p class="resources-thumb__label">{{ item.label }}</p>
+              </article>
+            </div>
+            <p v-if="!styles.length" class="resources-empty">暂无匹配的风格</p>
+          </section>
+        </template>
       </main>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
+import {
+  getWebsiteResourcesOverview,
+  getWebsiteResourcesByCategory,
+} from '@/api/resources'
 import {
   resourceHero,
   resourceSortTabs,
-  resourceCategories,
-  resourceHotTags,
+  resourceCategorySkeleton,
   resourcePromo,
-  tutorialVideos,
-  docResources,
-  cameraMoves,
-  styleLibrary,
 } from '@/config/resources'
+import { WORKFLOW_IMAGES } from '@/config/cdn'
 
 const hero = resourceHero
 const sortTabs = resourceSortTabs
-const categories = resourceCategories
-const hotTags = resourceHotTags
 const promo = resourcePromo
+const FALLBACK_COVER = WORKFLOW_IMAGES.composePreview
 
 const keyword = ref('')
 const query = ref('')
 const activeCategory = ref('all')
 const activeSort = ref('featured')
 const activeTag = ref('')
+const loading = ref(false)
 
-const matchText = (text) => {
-  const q = query.value.trim().toLowerCase()
-  const tag = activeTag.value
-  const hay = String(text || '').toLowerCase()
-  if (q && !hay.includes(q)) return false
-  if (tag && !hay.includes(tag.toLowerCase())) return false
-  return true
-}
+const categories = ref(resourceCategorySkeleton.map((c) => ({ ...c })))
+const hotTags = ref([])
+const videos = ref([])
+const docs = ref([])
+const camera = ref([])
+const styles = ref([])
 
-const filteredVideos = computed(() =>
-  tutorialVideos.filter((item) => matchText(`${item.title} ${item.tag || ''}`)),
-)
-const filteredDocs = computed(() =>
-  docResources.filter((item) => matchText(`${item.title} ${item.desc}`)),
-)
-const filteredCamera = computed(() =>
-  cameraMoves.filter((item) => matchText(item.label)),
-)
-const filteredStyles = computed(() =>
-  styleLibrary.filter((item) => matchText(item.label)),
-)
+let requestSeq = 0
 
 const showSection = (id) => activeCategory.value === 'all' || activeCategory.value === id
+
+const formatCount = (n) => {
+  const num = Number(n) || 0
+  if (num >= 10000) return `${(num / 10000).toFixed(num >= 100000 ? 0 : 1)}万`
+  if (num >= 1000) return `${(num / 1000).toFixed(1)}千`
+  return String(num)
+}
+
+const isVideoUrl = (url) =>
+  /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(String(url || ''))
+
+const pickDocIcon = (item) => {
+  const hay = `${item.format || ''} ${item.structureName || ''} ${item.title || ''}`.toLowerCase()
+  if (/api|开发|接口/.test(hay)) return 'code'
+  if (/入门|快速|新手|起步/.test(hay)) return 'rocket'
+  if (/faq|问题|帮助/.test(hay)) return 'help'
+  return 'book'
+}
+
+const mapVideo = (item) => ({
+  id: item.id,
+  title: item.title,
+  duration: item.duration || '',
+  views: formatCount(item.playCount),
+  cover: item.coverUrl || FALLBACK_COVER,
+})
+
+const mapDoc = (item) => ({
+  id: item.id,
+  title: item.title,
+  desc: item.summary || item.structureName || '',
+  icon: pickDocIcon(item),
+})
+
+const mapCamera = (item) => {
+  const cover = item.previewUrl || FALLBACK_COVER
+  return {
+    id: item.id,
+    label: item.tagLabel || item.name,
+    cover,
+    isVideo: isVideoUrl(cover),
+  }
+}
+
+const mapStyle = (item) => ({
+  id: item.id,
+  label: item.name,
+  cover: item.coverUrl || FALLBACK_COVER,
+})
+
+const applyCategories = (list) => {
+  if (!Array.isArray(list) || !list.length) return
+  const byId = new Map(list.map((c) => [c.id, c]))
+  categories.value = resourceCategorySkeleton.map((base) => {
+    const hit = byId.get(base.id)
+    return {
+      ...base,
+      label: hit?.label || base.label,
+      icon: hit?.icon || base.icon,
+      count: hit?.count ?? 0,
+    }
+  })
+}
+
+const clearLists = () => {
+  videos.value = []
+  docs.value = []
+  camera.value = []
+  styles.value = []
+}
+
+const loadOverview = async () => {
+  const seq = ++requestSeq
+  loading.value = true
+  try {
+    const res = await getWebsiteResourcesOverview({
+      sort: activeSort.value,
+      keyword: query.value || undefined,
+      tag: activeTag.value || undefined,
+      previewLimit: 4,
+    })
+    if (seq !== requestSeq) return
+    if (res?.success && res.data) {
+      applyCategories(res.data.categories)
+      hotTags.value = (res.data.hotTags || []).map((t) => t.name).filter(Boolean)
+      videos.value = (res.data.sections?.videos?.items || []).map(mapVideo)
+      docs.value = (res.data.sections?.docs?.items || []).map(mapDoc)
+      camera.value = (res.data.sections?.camera?.items || []).map(mapCamera)
+      styles.value = (res.data.sections?.styles?.items || []).map(mapStyle)
+    } else {
+      clearLists()
+    }
+  } catch {
+    if (seq !== requestSeq) return
+    clearLists()
+  } finally {
+    if (seq === requestSeq) loading.value = false
+  }
+}
+
+const loadCategory = async (category) => {
+  const seq = ++requestSeq
+  loading.value = true
+  clearLists()
+  try {
+    const res = await getWebsiteResourcesByCategory(category, {
+      sort: activeSort.value,
+      keyword: query.value || undefined,
+      tag: activeTag.value || undefined,
+      page: 1,
+      pageSize: 50,
+    })
+    if (seq !== requestSeq) return
+    const items = res?.success && res.data ? res.data.items || [] : []
+    if (category === 'videos') videos.value = items.map(mapVideo)
+    if (category === 'docs') docs.value = items.map(mapDoc)
+    if (category === 'camera') camera.value = items.map(mapCamera)
+    if (category === 'styles') styles.value = items.map(mapStyle)
+
+    // 同步当前类计数
+    if (res?.data?.total != null) {
+      categories.value = categories.value.map((c) =>
+        c.id === category ? { ...c, count: res.data.total } : c,
+      )
+    }
+  } catch {
+    if (seq !== requestSeq) return
+    clearLists()
+  } finally {
+    if (seq === requestSeq) loading.value = false
+  }
+}
+
+const reload = () => {
+  if (activeCategory.value === 'all') loadOverview()
+  else loadCategory(activeCategory.value)
+}
 
 const onSearch = () => {
   query.value = keyword.value
@@ -311,6 +467,9 @@ const toggleTag = (tag) => {
   activeTag.value = activeTag.value === tag ? '' : tag
   activeCategory.value = 'all'
 }
+
+watch([activeSort, query, activeTag, activeCategory], reload)
+onMounted(reload)
 </script>
 
 <style scoped>
@@ -778,7 +937,8 @@ const toggleTag = (tag) => {
   margin-bottom: 14px;
 }
 
-.resources-thumb__cover img {
+.resources-thumb__cover img,
+.resources-thumb__cover video {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -786,8 +946,16 @@ const toggleTag = (tag) => {
   transition: transform 0.35s ease;
 }
 
-.resources-thumb:hover .resources-thumb__cover img {
+.resources-thumb:hover .resources-thumb__cover img,
+.resources-thumb:hover .resources-thumb__cover video {
   transform: scale(1.04);
+}
+
+.resources-loading {
+  margin: 24px 0;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 14px;
+  color: rgba(28, 25, 23, 0.45);
 }
 
 .resources-thumb__label {

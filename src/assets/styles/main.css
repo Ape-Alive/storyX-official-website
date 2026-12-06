@@ -92,6 +92,8 @@ body {
 #app {
   width: 100%;
   min-height: 100vh;
+  /* 覆盖 index.html 首屏深色底，避免页脚间距透出黑条 */
+  background-color: var(--bg-primary);
 }
 
 /* iOS Safari：输入框字号 < 16px 时聚焦会自动放大页面 */

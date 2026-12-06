@@ -8,13 +8,6 @@
           <div class="dashboard-container">
             <router-view />
           </div>
-          <footer v-if="!isMobile" class="dashboard-footer">
-            <div class="footer-content">
-              <span>绘火AI 控制台 • V2.5.0</span>
-              <span class="footer-status">所有算力节点运行正常</span>
-              <span>© 2026 绘火AI</span>
-            </div>
-          </footer>
         </main>
         <div v-if="!isMobile" class="desktop-app-btn">
           <div class="tooltip">打开桌面客户端</div>
@@ -180,27 +173,6 @@ const openDesktopApp = async () => {
   box-sizing: border-box;
 }
 
-.dashboard-footer {
-  padding: 32px;
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
-  margin-top: 48px;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.footer-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  color: rgba(30, 27, 75, 0.3);
-  font-size: 10px;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.3em;
-  font-family: 'Inter', sans-serif;
-}
-
 .desktop-app-btn {
   position: fixed;
   bottom: 32px;
@@ -306,22 +278,6 @@ const openDesktopApp = async () => {
 
 .dashboard-layout.is-mobile .dashboard-container {
   padding: 12px 16px 88px;
-}
-
-.dashboard-layout.is-mobile .dashboard-footer {
-  padding: 12px 16px 96px;
-  margin-top: 12px;
-}
-
-.dashboard-layout.is-mobile .footer-content {
-  flex-direction: column;
-  align-items: flex-start;
-  letter-spacing: 0.08em;
-  gap: 6px;
-}
-
-.dashboard-layout.is-mobile .footer-status {
-  display: none;
 }
 </style>
 

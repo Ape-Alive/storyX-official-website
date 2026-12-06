@@ -174,7 +174,11 @@ const handleDownload = () => {
   left: 0;
   right: 0;
   z-index: 50;
-  padding: 18px 28px;
+  height: 80px;
+  box-sizing: border-box;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
   pointer-events: none;
 }
 
@@ -192,6 +196,7 @@ const handleDownload = () => {
   align-items: center;
   gap: 16px;
   width: 100%;
+  height: 100%;
   max-width: none;
   margin: 0;
   pointer-events: none;
@@ -416,7 +421,8 @@ const handleDownload = () => {
 }
 
 .site-header.is-mobile {
-  padding: 12px 16px;
+  height: 80px;
+  padding: 0 16px;
 }
 
 .site-header.is-mobile:not(.is-overlay) {

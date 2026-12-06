@@ -1,86 +1,122 @@
-/** 资源中心文案配置 */
+/** 资源中心文案与列表配置 */
+import { BANNER_IMAGE, HOME_STORY_POSTER, WORKFLOW_IMAGES } from '@/config/cdn'
 
 export const resourceHero = {
   eyebrow: '资源中心',
-  title: '为什么选择绘火',
-  desc: '不是又一个「一键出片」工具，而是为认真做故事的人准备的 AI 影视创作工作台。',
+  title: '资源中心',
+  desc: '海量教程、实用资源，助你更高效地创作精彩内容',
+  banner: BANNER_IMAGE,
 }
 
-export const advantageCards = [
-  { title: '文本即起点', desc: '小说、剧本直接进入制作' },
-  { title: '一站式链路', desc: '分镜到成片，少工具切换' },
-  { title: '形象更一致', desc: '角色、场景、道具可锁定' },
-  { title: '人机共创', desc: 'AI 提速，你做最终决策' },
-  { title: '资产可复用', desc: '系列内容越做越省' },
-  { title: '节奏由你定', desc: '量产与探索，各有阵地' },
-  { title: '数据不上云', desc: '作品与素材默认本地保存' },
+export const resourceSortTabs = [
+  { id: 'featured', label: '精选推荐' },
+  { id: 'latest', label: '最新发布' },
+  { id: 'popular', label: '最受欢迎' },
 ]
 
-export const advantages = [
+export const resourceCategories = [
+  { id: 'all', label: '全部资源', icon: 'grid', count: 128 },
+  { id: 'videos', label: '教程视频', icon: 'video', count: 32 },
+  { id: 'docs', label: '使用文档', icon: 'doc', count: 28 },
+  { id: 'camera', label: '运镜库', icon: 'camera', count: 34 },
+  { id: 'styles', label: '风格库', icon: 'style', count: 34 },
+]
+
+export const resourceHotTags = [
+  '新手入门',
+  '分镜技巧',
+  '角色一致性',
+  '古风',
+  '赛博朋克',
+  '运镜参考',
+  '配音',
+  '短剧',
+]
+
+export const resourcePromo = {
+  title: '新手福利',
+  desc: '领取创作起步礼包，更快上手绘火全流程',
+  cta: { label: '立即领取', to: '/pricing' },
+}
+
+export const tutorialVideos = [
   {
-    index: '01',
-    title: '从故事出发，而不是从剪辑出发',
-    paragraphs: [
-      '传统工具假设你已经有素材。',
-      '绘火假设你先有故事——小说、剧本、营销文案都能进入制作链路，真正覆盖「写完之后怎么办」。',
-    ],
+    id: 'v1',
+    title: '新手入门：10 分钟掌握绘火基础操作',
+    duration: '12:30',
+    views: '2.3万',
+    likes: '1.2千',
+    cover: WORKFLOW_IMAGES.storyWriting,
+    tag: '新手入门',
   },
   {
-    index: '02',
-    title: '全流程一体，少切换、少断层',
-    paragraphs: [
-      '分镜、角色、场景、镜头、配音不再散落在不同软件里。',
-      '一条创作路径走完，团队协作更清楚，个人创作者也更省心。',
-    ],
+    id: 'v2',
+    title: '分镜技巧：如何设计有张力的镜头语言',
+    duration: '18:45',
+    views: '1.8万',
+    likes: '956',
+    cover: WORKFLOW_IMAGES.storyboard,
+    tag: '分镜技巧',
   },
   {
-    index: '03',
-    title: '角色与场景更稳定',
-    paragraphs: [
-      'AI 视频最怕「脸变了、场景飘了」。',
-      '绘火用角色定妆、道具资产、同地点场景归组与镜头衔接设计，把一致性做成流程，而不是碰运气。',
-    ],
+    id: 'v3',
+    title: '角色一致性：保持角色形象稳定的秘诀',
+    duration: '15:20',
+    views: '3.1万',
+    likes: '2.1千',
+    cover: WORKFLOW_IMAGES.assetCreation,
+    tag: '角色一致性',
   },
   {
-    index: '04',
-    title: 'AI 加速，人工始终可介入',
-    paragraphs: [
-      '批量生成节省时间，关键节点仍可审校与修改。',
-      '适合要质量、要风格、要可控结果的创作者，而不是只能接受随机惊喜的黑盒。',
-    ],
-  },
-  {
-    index: '05',
-    title: '资产会沉淀，越做越快',
-    paragraphs: [
-      '角色、服饰、道具、音色都会留下来。',
-      '长篇、多集、系列内容越往后，复用越多，边际成本越低。',
-    ],
-  },
-  {
-    index: '06',
-    title: '主流程稳，旁路工具活',
-    paragraphs: [
-      '时间轴负责量产推进；画布负责灵感试镜；语音负责声线塑造。',
-      '该严谨时严谨，该发散时发散。',
-    ],
-  },
-  {
-    index: '07',
-    title: '数据不上云，作品留在本地',
-    paragraphs: [
-      '绘火是桌面端创作工具：项目、文稿、角色资产与生成素材默认保存在你的电脑上，而不是把整库内容托管到云端。',
-      '故事与素材由你掌握，更适合在意内容安全与本地可控的创作者与团队。',
-    ],
+    id: 'v4',
+    title: '高效工作流：从小说到成片的完整流程',
+    duration: '25:10',
+    views: '4.5万',
+    likes: '3.2千',
+    cover: WORKFLOW_IMAGES.composePreview,
+    tag: '工作流',
   },
 ]
 
-export const comparisons = [
-  { traditional: '先找素材，再剪时间线', storyx: '先有故事，再生成可拍分镜' },
-  { traditional: '角色一致靠自己存图', storyx: '定妆与资产自动服务后续镜头' },
-  { traditional: '工具分散，流程断裂', storyx: '创作步骤连成一条路径' },
-  { traditional: '生成结果难干预', storyx: '每一步都能看、能改、能迭代' },
-  { traditional: '内容常托管在云端', storyx: '创作数据默认留在本地' },
+export const docResources = [
+  {
+    id: 'd1',
+    title: '快速入门指南',
+    desc: '从安装到完成第一个项目',
+    icon: 'rocket',
+  },
+  {
+    id: 'd2',
+    title: '功能详解手册',
+    desc: '全面了解每个功能模块',
+    icon: 'book',
+  },
+  {
+    id: 'd3',
+    title: 'API 接口文档',
+    desc: '开发者集成指南',
+    icon: 'code',
+  },
+  {
+    id: 'd4',
+    title: '常见问题 FAQ',
+    desc: '解答你的疑惑',
+    icon: 'help',
+  },
+]
+
+export const cameraMoves = [
+  { id: 'c1', label: '推镜', cover: WORKFLOW_IMAGES.visualDirection },
+  { id: 'c2', label: '特写', cover: WORKFLOW_IMAGES.avGeneration },
+  { id: 'c3', label: '航拍', cover: HOME_STORY_POSTER },
+  { id: 'c4', label: '环绕', cover: WORKFLOW_IMAGES.composePreview },
+]
+
+export const styleLibrary = [
+  { id: 's1', label: '二次元', cover: WORKFLOW_IMAGES.assetCreation },
+  { id: 's2', label: '古风美人', cover: WORKFLOW_IMAGES.storyWriting },
+  { id: 's3', label: '赛博朋克', cover: WORKFLOW_IMAGES.visualDirection },
+  { id: 's4', label: '电影感', cover: WORKFLOW_IMAGES.storyboard },
 ]
 
 export const resourceCta = {
@@ -90,102 +126,9 @@ export const resourceCta = {
   secondary: { label: '了解制作流程', to: '/workflow' },
 }
 
-export const faqHero = {
-  title: '常见问题',
-  desc: '关于绘火，创作者最常问的几件事。',
-}
-
-export const faqs = [
-  {
-    q: '绘火是做什么的？',
-    a: [
-      '绘火是面向故事创作者的 AI 影视创作工作台。',
-      '你可以从小说、剧本或文案出发，完成分镜、角色定妆、画面与镜头生成、配音，再到合成预览——把「写完的故事」推进到「看得见的片子」。',
-    ],
-  },
-  {
-    q: '绘火是剪辑软件吗？和剪映、Premiere 有什么不同？',
-    a: [
-      '绘火不是传统剪辑软件。',
-      '剪辑工具假设你已经有素材；绘火更靠前一步：帮你从文字生成可拍的分镜、角色资产与镜头画面。',
-      '成片精修、复杂剪辑仍可导出后在专业剪辑软件中完成——绘火负责把故事「做出来」，剪辑软件负责把片子「剪到位」。',
-    ],
-  },
-  {
-    q: '是不是点一下就能全自动出片？',
-    a: [
-      '不是。绘火强调 AI 加速 + 人工可控。',
-      '分镜、角色、关键镜头都可以审阅和调整，适合认真做故事、需要质量与风格一致的创作者，而不是追求完全不可干预的黑盒一键片。',
-    ],
-  },
-  {
-    q: '我需要会画画或会拍片吗？',
-    a: [
-      '不需要专业绘画或拍摄背景。',
-      '你更需要的是故事判断力：知道哪一段该保留、角色该长什么样、镜头节奏是否舒服。绘火负责把这些判断落地成画面与镜头。',
-    ],
-  },
-  {
-    q: '适合哪些内容类型？',
-    a: [
-      '适合小说改编动画、短剧 / 漫剧、故事短片、以及需要强叙事的营销种草内容。',
-      '核心前提是：你有（或愿意写）可结构化的文字故事。',
-    ],
-  },
-  {
-    q: '角色会不会每镜都不一样？',
-    a: [
-      '这是 AI 视频的常见痛点。绘火通过角色定妆、造型与道具资产、同地点场景归组、镜头衔接等方式，尽量让同一人物与场景在不同镜头中保持稳定。',
-      '结果仍受模型与素材质量影响，但一致性被写进流程，而不是完全碰运气。',
-    ],
-  },
-  {
-    q: '我可以中途修改吗？改一处会不会整片重来？',
-    a: [
-      '可以。流程按步骤推进，支持在分镜、资产、单镜画面与视频等节点反复迭代。',
-      '通常是「改哪里、再生哪里」，不必因为一处调整就推倒整部作品——这也是资产沉淀的意义。',
-    ],
-  },
-  {
-    q: '生成的素材以后还能用吗？',
-    a: [
-      '可以。角色、服饰、道具、音色等会沉淀为资产，可在后续镜头或系列内容中复用。',
-      '长篇、多集、同一世界观的内容越往后，越省时间。',
-    ],
-  },
-  {
-    q: '只有主流程吗？想自由试镜怎么办？',
-    a: [
-      '主流程负责稳定量产；另外提供画布用于灵活补镜与试镜，以及语音能力用于统一角色声线。',
-      '该按流程走时走流程，该发散探索时用工具——两种节奏都支持。',
-    ],
-  },
-  {
-    q: '支持导入现成文稿吗？',
-    a: [
-      '支持。你可以在应用内撰写，也可以导入文本稿件（如常见的纯文本、电子书格式）作为创作起点，再进入分镜与后续制作。',
-    ],
-  },
-  {
-    q: '需要联网吗？用网页还是客户端？',
-    a: [
-      '绘火以桌面客户端为主，创作与生成任务在客户端中完成。',
-      'AI 生成能力需要联网；具体环境与账号要求以产品内说明为准。',
-    ],
-  },
-  {
-    q: '我的数据会上云吗？',
-    a: [
-      '创作数据默认不上云。',
-      '项目文稿、角色与道具资产、生成的图片与视频等，默认保存在本机，由你本地管理，而不是把整库内容托管到绘火云端。',
-      '使用 AI 生成时，系统会按任务需要联网调用模型服务；作品库与素材的主存放位置仍在本地。',
-    ],
-  },
-  {
-    q: '商用可以吗？版权怎么算？',
-    a: [
-      '账号权限、套餐权益与内容商用范围以当时有效的用户协议与套餐说明为准。',
-      '建议商用前确认当前订阅权益，并对你上传的原创文本、素材版权自行负责。',
-    ],
-  },
-]
+/** @deprecated 旧版优势文案，保留导出以免外部引用断裂 */
+export const advantageCards = []
+export const advantages = []
+export const comparisons = []
+export const faqHero = { title: '常见问题', desc: '' }
+export const faqs = []

@@ -2,139 +2,326 @@
   <div class="resources-page">
     <section
       class="resources-hero"
-      :style="{ '--hero-banner': `url('${BANNER_IMAGE}')` }"
+      :style="{ '--hero-banner': `url('${hero.banner}')` }"
     >
-      <p class="resources-hero__eyebrow">{{ hero.eyebrow }}</p>
-      <h1 class="resources-hero__title">{{ hero.title }}</h1>
-      <p class="resources-hero__desc">{{ hero.desc }}</p>
-      <div class="resources-hero__actions">
-        <router-link :to="cta.primary.to" class="resources-btn resources-btn--primary">
-          {{ cta.primary.label }}
-        </router-link>
-        <router-link :to="cta.secondary.to" class="resources-btn resources-btn--ghost">
-          {{ cta.secondary.label }}
-        </router-link>
+      <div class="resources-hero__inner">
+        <p class="resources-hero__eyebrow">{{ hero.eyebrow }}</p>
+        <h1 class="resources-hero__title">{{ hero.title }}</h1>
+        <p class="resources-hero__desc">{{ hero.desc }}</p>
+
+        <form class="resources-search" @submit.prevent="onSearch">
+          <span class="resources-search__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" />
+              <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </span>
+          <input
+            v-model.trim="keyword"
+            class="resources-search__input"
+            type="search"
+            placeholder="搜索教程、文档、运镜、风格…"
+            aria-label="搜索资源"
+          />
+          <button class="resources-search__btn" type="submit">搜索</button>
+        </form>
       </div>
     </section>
 
-    <section class="resources-cards" aria-label="产品优势短句">
-      <article
-        v-for="card in cards"
-        :key="card.title"
-        class="resources-card"
-      >
-        <h3 class="resources-card__title">{{ card.title }}</h3>
-        <p class="resources-card__desc">{{ card.desc }}</p>
-      </article>
-    </section>
+    <div class="resources-body">
+      <aside class="resources-side" aria-label="资源分类">
+        <nav class="resources-cats">
+          <button
+            v-for="cat in categories"
+            :key="cat.id"
+            type="button"
+            class="resources-cat"
+            :class="{ 'is-active': activeCategory === cat.id }"
+            @click="activeCategory = cat.id"
+          >
+            <span class="resources-cat__icon" aria-hidden="true">
+              <svg v-if="cat.icon === 'grid'" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+              <svg v-else-if="cat.icon === 'video'" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="5" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.6" />
+                <path d="M17 10l4-2v8l-4-2v-4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+              </svg>
+              <svg v-else-if="cat.icon === 'doc'" viewBox="0 0 24 24" fill="none">
+                <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.6" />
+                <path d="M14 3v5h5M8 12h8M8 16h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+              <svg v-else-if="cat.icon === 'camera'" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="1.6" />
+                <path d="M4 9h3l1.5-2h7L17 9h3v10H4V9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+              </svg>
+              <svg v-else viewBox="0 0 24 24" fill="none">
+                <path d="M12 3l2.4 4.9L20 9.2l-4 3.9.9 5.4L12 16.8 7.1 18.5l.9-5.4-4-3.9 5.6-1.3L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="resources-cat__label">{{ cat.label }}</span>
+            <span class="resources-cat__count">{{ cat.count }}</span>
+          </button>
+        </nav>
 
-    <section class="resources-advantages" aria-label="产品优势详解">
-      <article
-        v-for="item in advantages"
-        :key="item.index"
-        class="resources-advantage"
-      >
-        <p class="resources-advantage__index">优势 {{ item.index }}</p>
-        <h2 class="resources-advantage__title">{{ item.title }}</h2>
-        <p
-          v-for="(paragraph, index) in item.paragraphs"
-          :key="index"
-          class="resources-advantage__desc"
-        >
-          {{ paragraph }}
-        </p>
-      </article>
-    </section>
-
-    <section class="resources-compare" aria-label="为什么不是传统工具">
-      <div class="resources-compare__head">
-        <h2 class="resources-section__title">为什么不是传统工具</h2>
-        <p class="resources-section__desc">同样做视频，起点与链路完全不同。</p>
-      </div>
-      <div class="resources-compare__table">
-        <div class="resources-compare__row resources-compare__row--head">
-          <span>传统方式</span>
-          <span>绘火</span>
-        </div>
-        <div
-          v-for="(row, index) in comparisons"
-          :key="index"
-          class="resources-compare__row"
-        >
-          <span>{{ row.traditional }}</span>
-          <span class="is-highlight">{{ row.storyx }}</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="resources-faq" aria-label="常见问题">
-      <div class="resources-faq__head">
-        <h2 class="resources-section__title">{{ faq.hero.title }}</h2>
-        <p class="resources-section__desc">{{ faq.hero.desc }}</p>
-      </div>
-
-      <div class="resources-faq__list">
-        <details
-          v-for="(item, index) in faq.items"
-          :key="item.q"
-          class="resources-faq__item"
-          :open="index === 0"
-        >
-          <summary class="resources-faq__question">
-            <span>{{ item.q }}</span>
-            <span class="resources-faq__mark" aria-hidden="true" />
-          </summary>
-          <div class="resources-faq__answer">
-            <p v-for="(paragraph, pIndex) in item.a" :key="pIndex">
-              {{ paragraph }}
-            </p>
+        <div class="resources-tags">
+          <p class="resources-tags__title">热门标签</p>
+          <div class="resources-tags__list">
+            <button
+              v-for="tag in hotTags"
+              :key="tag"
+              type="button"
+              class="resources-tag"
+              :class="{ 'is-active': activeTag === tag }"
+              @click="toggleTag(tag)"
+            >
+              {{ tag }}
+            </button>
           </div>
-        </details>
-      </div>
-    </section>
+        </div>
 
-    <section class="resources-mid-cta">
-      <h2 class="resources-mid-cta__title">{{ cta.title }}</h2>
-      <p class="resources-mid-cta__desc">{{ cta.desc }}</p>
-      <div class="resources-hero__actions">
-        <router-link :to="cta.primary.to" class="resources-btn resources-btn--primary">
-          {{ cta.primary.label }}
-        </router-link>
-        <router-link :to="cta.secondary.to" class="resources-btn resources-btn--ghost">
-          {{ cta.secondary.label }}
-        </router-link>
-      </div>
-    </section>
+        <div class="resources-promo">
+          <p class="resources-promo__title">{{ promo.title }}</p>
+          <p class="resources-promo__desc">{{ promo.desc }}</p>
+          <router-link :to="promo.cta.to" class="resources-promo__btn">
+            {{ promo.cta.label }} →
+          </router-link>
+        </div>
+      </aside>
+
+      <main class="resources-main">
+        <div class="resources-sort" role="tablist" aria-label="资源排序">
+          <button
+            v-for="tab in sortTabs"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            class="resources-sort__tab"
+            :class="{ 'is-active': activeSort === tab.id }"
+            :aria-selected="activeSort === tab.id"
+            @click="activeSort = tab.id"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
+
+        <section
+          v-if="showSection('videos')"
+          class="resources-section"
+          aria-labelledby="resources-videos-title"
+        >
+          <div class="resources-section__head">
+            <div>
+              <h2 id="resources-videos-title" class="resources-section__title">教程视频</h2>
+              <p class="resources-section__desc">从入门到进阶，系统掌握绘火创作能力</p>
+            </div>
+            <button type="button" class="resources-section__more" @click="activeCategory = 'videos'">
+              查看更多 →
+            </button>
+          </div>
+          <div class="resources-video-grid">
+            <article
+              v-for="item in filteredVideos"
+              :key="item.id"
+              class="resources-video"
+            >
+              <div class="resources-video__cover">
+                <img :src="item.cover" :alt="item.title" loading="lazy" />
+                <span class="resources-video__duration">{{ item.duration }}</span>
+              </div>
+              <h3 class="resources-video__title">{{ item.title }}</h3>
+              <p class="resources-video__meta">
+                <span>{{ item.views }} 播放</span>
+                <span>{{ item.likes }} 赞</span>
+              </p>
+            </article>
+          </div>
+          <p v-if="!filteredVideos.length" class="resources-empty">暂无匹配的教程视频</p>
+        </section>
+
+        <section
+          v-if="showSection('docs')"
+          class="resources-section"
+          aria-labelledby="resources-docs-title"
+        >
+          <div class="resources-section__head">
+            <div>
+              <h2 id="resources-docs-title" class="resources-section__title">使用文档</h2>
+              <p class="resources-section__desc">功能说明与上手指南，随时查阅</p>
+            </div>
+            <button type="button" class="resources-section__more" @click="activeCategory = 'docs'">
+              查看更多 →
+            </button>
+          </div>
+          <div class="resources-doc-grid">
+            <article
+              v-for="item in filteredDocs"
+              :key="item.id"
+              class="resources-doc"
+            >
+              <span class="resources-doc__icon" aria-hidden="true">
+                <svg v-if="item.icon === 'rocket'" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 3c3 2 5 5.5 5 9.5 0 2-.5 3.5-1.2 4.8L14 21h-4l-1.8-3.7C7.5 15.5 7 14 7 12.5 7 8.5 9 5 12 3z" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M10 14c-.8.8-2.2 1.2-3.5 1.2.2-1.2.6-2.4 1.3-3.2M14 14c.8.8 2.2 1.2 3.5 1.2-.2-1.2-.6-2.4-1.3-3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+                <svg v-else-if="item.icon === 'book'" viewBox="0 0 24 24" fill="none">
+                  <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5z" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M8 7h8M8 11h8M8 15h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+                <svg v-else-if="item.icon === 'code'" viewBox="0 0 24 24" fill="none">
+                  <path d="M9 8L5 12l4 4M15 8l4 4-4 4M13 6l-2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M12 10.5v6M12 7.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </span>
+              <div class="resources-doc__body">
+                <h3 class="resources-doc__title">{{ item.title }}</h3>
+                <p class="resources-doc__desc">{{ item.desc }}</p>
+              </div>
+              <span class="resources-doc__arrow" aria-hidden="true">→</span>
+            </article>
+          </div>
+          <p v-if="!filteredDocs.length" class="resources-empty">暂无匹配的文档</p>
+        </section>
+
+        <section
+          v-if="showSection('camera')"
+          class="resources-section"
+          aria-labelledby="resources-camera-title"
+        >
+          <div class="resources-section__head">
+            <div>
+              <h2 id="resources-camera-title" class="resources-section__title">运镜库</h2>
+              <p class="resources-section__desc">常用镜头运动参考，快速套用到分镜</p>
+            </div>
+            <button type="button" class="resources-section__more" @click="activeCategory = 'camera'">
+              查看更多 →
+            </button>
+          </div>
+          <div class="resources-thumb-grid">
+            <article
+              v-for="item in filteredCamera"
+              :key="item.id"
+              class="resources-thumb"
+            >
+              <div class="resources-thumb__cover">
+                <img :src="item.cover" :alt="item.label" loading="lazy" />
+              </div>
+              <p class="resources-thumb__label">{{ item.label }}</p>
+            </article>
+          </div>
+          <p v-if="!filteredCamera.length" class="resources-empty">暂无匹配的运镜</p>
+        </section>
+
+        <section
+          v-if="showSection('styles')"
+          class="resources-section"
+          aria-labelledby="resources-styles-title"
+        >
+          <div class="resources-section__head">
+            <div>
+              <h2 id="resources-styles-title" class="resources-section__title">风格库</h2>
+              <p class="resources-section__desc">多样视觉风格，找到故事气质</p>
+            </div>
+            <button type="button" class="resources-section__more" @click="activeCategory = 'styles'">
+              查看更多 →
+            </button>
+          </div>
+          <div class="resources-thumb-grid">
+            <article
+              v-for="item in filteredStyles"
+              :key="item.id"
+              class="resources-thumb"
+            >
+              <div class="resources-thumb__cover">
+                <img :src="item.cover" :alt="item.label" loading="lazy" />
+              </div>
+              <p class="resources-thumb__label">{{ item.label }}</p>
+            </article>
+          </div>
+          <p v-if="!filteredStyles.length" class="resources-empty">暂无匹配的风格</p>
+        </section>
+
+      </main>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { BANNER_IMAGE } from '@/config/cdn'
+import { computed, ref } from 'vue'
 import {
   resourceHero,
-  advantageCards,
-  advantages,
-  comparisons,
-  resourceCta,
-  faqHero,
-  faqs,
+  resourceSortTabs,
+  resourceCategories,
+  resourceHotTags,
+  resourcePromo,
+  tutorialVideos,
+  docResources,
+  cameraMoves,
+  styleLibrary,
 } from '@/config/resources'
 
 const hero = resourceHero
-const cards = advantageCards
-const cta = resourceCta
-const faq = { hero: faqHero, items: faqs }
+const sortTabs = resourceSortTabs
+const categories = resourceCategories
+const hotTags = resourceHotTags
+const promo = resourcePromo
+
+const keyword = ref('')
+const query = ref('')
+const activeCategory = ref('all')
+const activeSort = ref('featured')
+const activeTag = ref('')
+
+const matchText = (text) => {
+  const q = query.value.trim().toLowerCase()
+  const tag = activeTag.value
+  const hay = String(text || '').toLowerCase()
+  if (q && !hay.includes(q)) return false
+  if (tag && !hay.includes(tag.toLowerCase())) return false
+  return true
+}
+
+const filteredVideos = computed(() =>
+  tutorialVideos.filter((item) => matchText(`${item.title} ${item.tag || ''}`)),
+)
+const filteredDocs = computed(() =>
+  docResources.filter((item) => matchText(`${item.title} ${item.desc}`)),
+)
+const filteredCamera = computed(() =>
+  cameraMoves.filter((item) => matchText(item.label)),
+)
+const filteredStyles = computed(() =>
+  styleLibrary.filter((item) => matchText(item.label)),
+)
+
+const showSection = (id) => activeCategory.value === 'all' || activeCategory.value === id
+
+const onSearch = () => {
+  query.value = keyword.value
+  activeCategory.value = 'all'
+}
+
+const toggleTag = (tag) => {
+  activeTag.value = activeTag.value === tag ? '' : tag
+  activeCategory.value = 'all'
+}
 </script>
 
 <style scoped>
 .resources-page {
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 12% 0%, rgba(17, 17, 17, 0.06), transparent 42%),
-    radial-gradient(ellipse at 88% 12%, rgba(82, 82, 82, 0.06), transparent 46%),
+    radial-gradient(ellipse at 12% 0%, rgba(17, 17, 17, 0.05), transparent 42%),
+    radial-gradient(ellipse at 88% 18%, rgba(82, 82, 82, 0.05), transparent 46%),
     #f5f5f4;
   color: #1c1917;
-  padding: 0 0 96px;
+  padding: 0 0 56px;
 }
 
 .resources-hero {
@@ -142,20 +329,21 @@ const faq = { hero: faqHero, items: faqs }
   isolation: isolate;
   overflow: hidden;
   width: 100%;
-  max-width: none;
-  margin: 0 0 56px;
-  padding: 120px 28px 72px;
+  margin: 0 0 40px;
+  padding: 82px 28px 41px;
   text-align: center;
-  border-radius: 0;
-  border: 0;
-  box-shadow: none;
   background:
-    linear-gradient(180deg, rgba(250, 247, 242, 0.42), rgba(250, 247, 242, 0.58)),
+    linear-gradient(180deg, rgba(250, 247, 242, 0.42), rgba(250, 247, 242, 0.62)),
     var(--hero-banner) center / cover no-repeat;
 }
 
+.resources-hero__inner {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
 .resources-hero__eyebrow {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   font-family: 'Inter', sans-serif;
   font-size: 12px;
   font-weight: 600;
@@ -165,9 +353,9 @@ const faq = { hero: faqHero, items: faqs }
 }
 
 .resources-hero__title {
-  margin: 0 0 18px;
+  margin: 0 0 14px;
   font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
-  font-size: clamp(36px, 5vw, 56px);
+  font-size: clamp(36px, 5vw, 52px);
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -177,140 +365,257 @@ const faq = { hero: faqHero, items: faqs }
 
 .resources-hero__desc {
   margin: 0 auto 28px;
-  max-width: 640px;
+  max-width: 560px;
   font-family: 'Inter', 'PingFang SC', sans-serif;
   font-size: 16px;
-  line-height: 1.75;
+  line-height: 1.7;
   color: rgba(28, 25, 23, 0.72);
 }
 
-.resources-hero__actions {
+.resources-search {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 8px 8px 8px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(28, 25, 23, 0.08);
+  box-shadow: 0 10px 30px rgba(28, 25, 23, 0.06);
 }
 
-.resources-btn {
+.resources-search__icon {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 24px;
+  width: 18px;
+  height: 18px;
+  color: rgba(28, 25, 23, 0.45);
+  flex-shrink: 0;
+}
+
+.resources-search__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.resources-search__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 14px;
+  color: #1c1917;
+}
+
+.resources-search__input::placeholder {
+  color: rgba(28, 25, 23, 0.4);
+}
+
+.resources-search__btn {
+  flex-shrink: 0;
+  border: 0;
   border-radius: 999px;
-  text-decoration: none;
+  padding: 10px 20px;
+  background: #2f2a27;
+  color: #faf7f2;
   font-family: 'Inter', 'PingFang SC', sans-serif;
   font-size: 13px;
   font-weight: 600;
-  transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
 }
 
-.resources-btn:hover {
-  transform: translateY(-1px);
+.resources-search__btn:hover {
+  opacity: 0.9;
 }
 
-.resources-btn--primary {
+.resources-body {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 28px;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.resources-side {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.resources-cats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.resources-cat {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(28, 25, 23, 0.72);
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.resources-cat:hover {
+  background: rgba(28, 25, 23, 0.04);
+}
+
+.resources-cat.is-active {
+  background: rgba(28, 25, 23, 0.07);
+  color: #1c1917;
+  font-weight: 600;
+}
+
+.resources-cat__icon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+}
+
+.resources-cat__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.resources-cat__count {
+  font-size: 12px;
+  color: rgba(28, 25, 23, 0.4);
+}
+
+.resources-tags__title {
+  margin: 0 0 10px;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(28, 25, 23, 0.7);
+}
+
+.resources-tags__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.resources-tag {
+  border: 1px solid rgba(28, 25, 23, 0.1);
+  background: rgba(255, 255, 255, 0.55);
+  color: rgba(28, 25, 23, 0.72);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.resources-tag:hover,
+.resources-tag.is-active {
   background: #2f2a27;
+  border-color: #2f2a27;
   color: #faf7f2;
 }
 
-.resources-btn--primary:hover {
-  opacity: 0.92;
-}
-
-.resources-btn--ghost {
-  background: rgba(255, 255, 255, 0.55);
-  color: #1c1917;
-  border: 1px solid rgba(28, 25, 23, 0.08);
-}
-
-.resources-cards {
-  max-width: 1280px;
-  margin: 0 auto 72px;
-  padding: 0 28px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px;
-}
-
-.resources-card {
-  flex: 0 1 calc((100% - 42px) / 4);
-  width: calc((100% - 42px) / 4);
-  max-width: calc((100% - 42px) / 4);
-  box-sizing: border-box;
-  padding: 22px 20px;
+.resources-promo {
+  padding: 18px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(28, 25, 23, 0.06);
-  text-align: center;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(28, 25, 23, 0.07);
 }
 
-.resources-card__title {
+.resources-promo__title {
   margin: 0 0 8px;
   font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
-.resources-card__desc {
-  margin: 0;
+.resources-promo__desc {
+  margin: 0 0 14px;
   font-family: 'Inter', 'PingFang SC', sans-serif;
   font-size: 13px;
   line-height: 1.6;
   color: rgba(28, 25, 23, 0.58);
 }
 
-.resources-advantages {
-  max-width: 1280px;
-  margin: 0 auto 80px;
-  padding: 0 28px;
+.resources-promo__btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2f2a27;
+}
+
+.resources-main {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 36px;
-  text-align: center;
 }
 
-.resources-advantage {
-  width: 100%;
-  max-width: 800px;
+.resources-sort {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid rgba(28, 25, 23, 0.08);
 }
 
-.resources-advantage__index {
-  margin: 0 0 8px;
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: rgba(28, 25, 23, 0.35);
-}
-
-.resources-advantage__title {
-  margin: 0 0 14px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-}
-
-.resources-advantage__desc {
-  margin: 0 0 10px;
+.resources-sort__tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 0 0 12px;
   font-family: 'Inter', 'PingFang SC', sans-serif;
-  font-size: 15px;
-  line-height: 1.8;
-  color: rgba(28, 25, 23, 0.62);
+  font-size: 14px;
+  color: rgba(28, 25, 23, 0.45);
+  cursor: pointer;
 }
 
-.resources-advantage__desc:last-child {
-  margin-bottom: 0;
+.resources-sort__tab.is-active {
+  color: #1c1917;
+  font-weight: 600;
+}
+
+.resources-sort__tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: #2f2a27;
+  border-radius: 999px;
+}
+
+.resources-section__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
 }
 
 .resources-section__title {
-  margin: 0 0 10px;
+  margin: 0 0 6px;
   font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
-  font-size: clamp(28px, 3.5vw, 40px);
+  font-size: 22px;
   font-weight: 500;
   letter-spacing: -0.02em;
 }
@@ -318,269 +623,259 @@ const faq = { hero: faqHero, items: faqs }
 .resources-section__desc {
   margin: 0;
   font-family: 'Inter', 'PingFang SC', sans-serif;
-  font-size: 15px;
-  line-height: 1.7;
-  color: rgba(28, 25, 23, 0.58);
+  font-size: 13px;
+  color: rgba(28, 25, 23, 0.55);
 }
 
-.resources-compare {
-  max-width: 1280px;
-  margin: 0 auto 72px;
-  padding: 0 28px;
-}
-
-.resources-compare__head {
-  text-align: center;
-  margin-bottom: 28px;
-}
-
-.resources-compare__table {
-  border-radius: 22px;
-  overflow: hidden;
-  border: 1px solid rgba(28, 25, 23, 0.08);
-  background: rgba(255, 255, 255, 0.5);
-}
-
-.resources-compare__row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  padding: 16px 22px;
+.resources-section__more {
+  border: 0;
+  background: transparent;
+  color: rgba(28, 25, 23, 0.55);
   font-family: 'Inter', 'PingFang SC', sans-serif;
-  font-size: 14px;
-  line-height: 1.6;
-  color: rgba(28, 25, 23, 0.62);
-  border-top: 1px solid rgba(28, 25, 23, 0.06);
-}
-
-.resources-compare__row--head {
-  border-top: 0;
-  background: rgba(28, 25, 23, 0.04);
-  font-weight: 700;
-  color: #1c1917;
-}
-
-.resources-compare__row .is-highlight {
-  color: #1c1917;
-  font-weight: 600;
-}
-
-.resources-mid-cta {
-  max-width: 1280px;
-  margin: 72px auto 0;
-  text-align: center;
-  padding: 48px 28px;
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.45);
-  border: 1px solid rgba(28, 25, 23, 0.06);
-  width: calc(100% - 56px);
-  box-sizing: border-box;
-}
-
-.resources-mid-cta__title {
-  margin: 0 0 12px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
-  font-size: 28px;
-  font-weight: 500;
-}
-
-.resources-mid-cta__desc {
-  margin: 0 0 24px;
-  font-family: 'Inter', 'PingFang SC', sans-serif;
-  font-size: 14px;
-  color: rgba(28, 25, 23, 0.58);
-}
-
-.resources-faq {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 28px;
-}
-
-.resources-faq__head {
-  text-align: center;
-  margin-bottom: 28px;
-}
-
-.resources-faq__list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-}
-
-.resources-faq__item {
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(28, 25, 23, 0.06);
-  overflow: hidden;
-}
-
-.resources-faq__question {
-  list-style: none;
+  font-size: 13px;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  white-space: nowrap;
+}
+
+.resources-section__more:hover {
+  color: #1c1917;
+}
+
+.resources-video-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  padding: 18px 20px;
-  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.4;
 }
 
-.resources-faq__question::-webkit-details-marker {
-  display: none;
+.resources-video {
+  min-width: 0;
 }
 
-.resources-faq__mark {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
+.resources-video__cover {
   position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  aspect-ratio: 16 / 10;
+  background: rgba(28, 25, 23, 0.06);
+  margin-bottom: 10px;
 }
 
-.resources-faq__mark::before,
-.resources-faq__mark::after {
-  content: '';
+.resources-video__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.resources-video:hover .resources-video__cover img {
+  transform: scale(1.04);
+}
+
+.resources-video__duration {
   position: absolute;
-  background: rgba(28, 25, 23, 0.55);
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
 }
 
-.resources-faq__mark::before {
-  left: 0;
-  top: 6px;
-  width: 14px;
-  height: 1.5px;
-}
-
-.resources-faq__mark::after {
-  left: 6px;
-  top: 0;
-  width: 1.5px;
-  height: 14px;
-}
-
-.resources-faq__item[open] .resources-faq__mark::after {
-  opacity: 0;
-  transform: scaleY(0);
-}
-
-.resources-faq__answer {
-  padding: 0 20px 18px;
-}
-
-.resources-faq__answer p {
-  margin: 0 0 10px;
+.resources-video__title {
+  margin: 0 0 6px;
   font-family: 'Inter', 'PingFang SC', sans-serif;
   font-size: 14px;
-  line-height: 1.75;
-  color: rgba(28, 25, 23, 0.62);
+  font-weight: 600;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-.resources-faq__answer p:last-child {
-  margin-bottom: 0;
+.resources-video__meta {
+  margin: 0;
+  display: flex;
+  gap: 12px;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 12px;
+  color: rgba(28, 25, 23, 0.45);
+}
+
+.resources-doc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.resources-doc {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(28, 25, 23, 0.06);
+  cursor: default;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.resources-doc:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.resources-doc__icon {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(28, 25, 23, 0.06);
+  color: #2f2a27;
+}
+
+.resources-doc__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.resources-doc__title {
+  margin: 0 0 4px;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.resources-doc__desc {
+  margin: 0;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 12px;
+  color: rgba(28, 25, 23, 0.5);
+}
+
+.resources-doc__arrow {
+  color: rgba(28, 25, 23, 0.35);
+  font-size: 14px;
+}
+
+.resources-thumb-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.resources-thumb__cover {
+  overflow: hidden;
+  border-radius: 14px;
+  aspect-ratio: 4 / 5;
+  background: rgba(28, 25, 23, 0.06);
+  margin-bottom: 14px;
+}
+
+.resources-thumb__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.resources-thumb:hover .resources-thumb__cover img {
+  transform: scale(1.04);
+}
+
+.resources-thumb__label {
+  margin: 0;
+  padding-bottom: 8px;
+  text-align: center;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.resources-empty {
+  margin: 8px 0 0;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 13px;
+  color: rgba(28, 25, 23, 0.45);
+}
+
+@media (max-width: 1100px) {
+  .resources-video-grid,
+  .resources-doc-grid,
+  .resources-thumb-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 960px) {
   .resources-page {
-    padding: 0 0 calc(72px + 64px + env(safe-area-inset-bottom, 0px));
+    padding: 0 0 40px;
   }
 
   .resources-hero {
-    margin-bottom: 40px;
-    padding: 88px 16px 48px;
-    border-radius: 0;
+    margin-bottom: 24px;
+    padding: 68px 16px 25px;
   }
 
-  .resources-hero__actions {
+  .resources-body {
+    grid-template-columns: 1fr;
+    padding: 0 16px;
+    gap: 20px;
+  }
+
+  .resources-side {
+    position: static;
+    gap: 16px;
+  }
+
+  .resources-cats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
-  .resources-btn {
-    padding: 9px 16px;
-    font-size: 12px;
-  }
-
-  .resources-cards {
-    margin-bottom: 56px;
-    padding: 0 16px;
-  }
-
-  .resources-card {
-    flex: 0 1 calc((100% - 14px) / 2);
-    width: calc((100% - 14px) / 2);
-    max-width: calc((100% - 14px) / 2);
-  }
-
-  .resources-advantages,
-  .resources-compare,
-  .resources-faq {
-    padding: 0 16px;
-  }
-
-  .resources-mid-cta {
-    width: calc(100% - 32px);
-    margin: 48px auto 0;
-    padding: 36px 20px;
-  }
-
-  .resources-compare__row {
-    grid-template-columns: 1fr;
-    gap: 6px;
-    padding: 14px 16px;
-  }
-
-  .resources-compare__row--head span:last-child,
-  .resources-compare__row .is-highlight {
-    padding-top: 4px;
-  }
-
-  .resources-compare__row--head span:last-child::before,
-  .resources-compare__row .is-highlight::before {
+  .resources-promo {
     display: none;
   }
 
-  .resources-mid-cta__title {
-    font-size: 24px;
+  .resources-section__head {
+    align-items: flex-start;
   }
 }
 
-@media (max-width: 480px) {
-  .resources-cards {
-    gap: 10px;
+@media (max-width: 560px) {
+  .resources-search {
+    padding: 6px 6px 6px 14px;
   }
 
-  .resources-card {
-    flex: 0 1 100%;
-    width: 100%;
-    max-width: 100%;
+  .resources-search__btn {
+    padding: 9px 14px;
   }
 
-  .resources-hero__actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
+  .resources-cats {
+    grid-template-columns: 1fr;
   }
 
-  .resources-btn {
-    width: auto;
-    padding: 8px 14px;
-    font-size: 12px;
+  .resources-video-grid,
+  .resources-doc-grid,
+  .resources-thumb-grid {
+    grid-template-columns: 1fr;
   }
 
-  .resources-mid-cta .resources-hero__actions {
-    flex-direction: row;
+  .resources-doc {
+    grid-template-columns: 36px 1fr;
   }
 
-  .resources-mid-cta .resources-btn {
-    width: auto;
+  .resources-doc__arrow {
+    display: none;
   }
 }
 </style>

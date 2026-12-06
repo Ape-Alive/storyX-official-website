@@ -9,6 +9,7 @@
       @primary-click="handlePrimaryClick"
     />
     <router-view />
+    <Footer v-if="showFooter" />
     <AuthModal
       v-if="isHome"
       :visible="isAuthOpen"
@@ -23,6 +24,7 @@ import { computed, ref, provide, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import Navbar from '@/components/Navbar.vue'
+import Footer from '@/components/Footer.vue'
 import AuthModal from '@/components/AuthModal.vue'
 import { useUserStore } from '@/stores'
 import { getToken } from '@/utils/storage'
@@ -36,6 +38,11 @@ const primaryLabel = computed(() => (isLoggedIn.value ? '控制台' : '登录/�
 const isAuthOpen = ref(false)
 /** 首页加载特效期间隐藏顶栏（进入首页先藏，避免闪一下） */
 const hideChrome = ref(route.name === 'Home')
+/** 仅官网导览页展示页脚；登录态控制台、鉴权页不展示 */
+const FOOTER_ROUTE_NAMES = new Set(['Home', 'Workflow', 'Resources', 'Pricing'])
+const showFooter = computed(
+  () => !hideChrome.value && FOOTER_ROUTE_NAMES.has(String(route.name || '')),
+)
 
 watch(isHome, (home) => {
   if (!home) hideChrome.value = false

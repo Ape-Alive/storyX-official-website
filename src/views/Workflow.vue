@@ -41,15 +41,6 @@
         </div>
       </section>
     </div>
-
-    <section class="workflow-cta">
-      <h2 class="workflow-cta__title">用你的第一个故事，走完这一遍</h2>
-      <p class="workflow-cta__desc">不必在工具之间来回切换，从文字到成片，一步一步走下去。</p>
-      <div class="workflow-cta__actions">
-        <router-link to="/pricing" class="workflow-cta__btn">开始创作</router-link>
-        <router-link to="/resources" class="workflow-cta__btn workflow-cta__btn--ghost">为什么选择绘火</router-link>
-      </div>
-    </section>
   </div>
 </template>
 
@@ -134,7 +125,7 @@ const phases = [
     radial-gradient(ellipse at 90% 20%, rgba(82, 82, 82, 0.06), transparent 45%),
     #f5f5f4;
   color: #1c1917;
-  padding: 0 0 96px;
+  padding: 0 0 64px;
 }
 
 .workflow-hero {
@@ -144,8 +135,8 @@ const phases = [
   width: 100%;
   max-width: none;
   margin: 0 0 72px;
-  min-height: 420px;
-  padding: 140px 28px 96px;
+  min-height: 370px;
+  padding: 115px 28px 71px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -277,82 +268,20 @@ const phases = [
   -webkit-backdrop-filter: blur(8px);
 }
 
-.workflow-cta {
-  max-width: 720px;
-  margin: 88px auto 0;
-  text-align: center;
-  padding: 48px 28px;
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.45);
-  border: 1px solid rgba(28, 25, 23, 0.06);
-  width: calc(100% - 56px);
-}
-
-.workflow-cta__title {
-  margin: 0 0 12px;
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 28px;
-  font-weight: 500;
-}
-
-.workflow-cta__desc {
-  margin: 0 0 24px;
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-  color: rgba(28, 25, 23, 0.58);
-}
-
-.workflow-cta__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 24px;
-  border-radius: 999px;
-  background: #2f2a27;
-  color: #faf7f2;
-  text-decoration: none;
-  font-family: 'Inter', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.workflow-cta__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-}
-
-.workflow-cta__btn:hover {
-  transform: translateY(-1px);
-  opacity: 0.92;
-}
-
-.workflow-cta__btn--ghost {
-  background: rgba(255, 255, 255, 0.55);
-  color: #1c1917;
-  border: 1px solid rgba(28, 25, 23, 0.08);
-}
-
 @media (max-width: 900px) {
   .workflow-page {
-    padding: 0 0 calc(72px + 64px + env(safe-area-inset-bottom, 0px));
+    padding: 0 0 48px;
   }
 
   .workflow-hero {
     margin-bottom: 48px;
-    min-height: 320px;
-    padding: 100px 16px 64px;
+    min-height: 270px;
+    padding: 80px 16px 44px;
     border-radius: 0;
   }
 
   .workflow-list {
     padding: 0 16px;
-  }
-
-  .workflow-cta {
-    width: calc(100% - 32px);
   }
 
   .workflow-phase,

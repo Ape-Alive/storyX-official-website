@@ -55,9 +55,9 @@
       aria-label="站点导航"
     >
       <router-link
-        v-for="item in navItems"
+        v-for="item in mobileTabItems"
         :key="item.id"
-        :to="item.to"
+        :to="mobileTabTo(item)"
         class="site-tabbar__tab"
         :class="{ 'is-active': item.isActive() }"
       >
@@ -74,7 +74,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { House, Guide, Collection, Ticket, Document } from '@element-plus/icons-vue'
+import { House, Guide, Collection, Ticket, Document, TrendCharts, Box, User } from '@element-plus/icons-vue'
+import { getToken } from '@/utils/storage'
 import {
   getCurrentAppDownload,
   getCurrentAppDownloadAsync,
@@ -162,6 +163,54 @@ const navItems = [
     isActive: isOpenDocsActive
   }
 ]
+
+/** 移动底栏：首页公开；监控 / 会员 / 我的 需登录 */
+const isMonitorActive = () => route.path.startsWith('/dashboard/usage')
+const isMemberActive = () => route.path.startsWith('/dashboard/plans')
+const isMineActive = () =>
+  route.path === '/dashboard/account' || route.path.startsWith('/dashboard/account/')
+
+const mobileTabItems = [
+  {
+    id: 'home',
+    to: '/',
+    shortLabel: '首页',
+    icon: House,
+    requiresAuth: false,
+    isActive: isHomeActive
+  },
+  {
+    id: 'monitor',
+    to: '/dashboard/usage',
+    shortLabel: '监控',
+    icon: TrendCharts,
+    requiresAuth: true,
+    isActive: isMonitorActive
+  },
+  {
+    id: 'member',
+    to: '/dashboard/plans',
+    shortLabel: '会员',
+    icon: Box,
+    requiresAuth: true,
+    isActive: isMemberActive
+  },
+  {
+    id: 'mine',
+    to: '/dashboard/account',
+    shortLabel: '我的',
+    icon: User,
+    requiresAuth: true,
+    isActive: isMineActive
+  }
+]
+
+const mobileTabTo = (item) => {
+  if (item.requiresAuth && !getToken()) {
+    return { path: '/auth/login', query: { redirect: item.to } }
+  }
+  return item.to
+}
 
 const handleDownload = () => {
   if (isMobileDevice()) {
@@ -373,7 +422,7 @@ const handleDownload = () => {
   bottom: 0;
   z-index: 300;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 0;
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
   pointer-events: auto;

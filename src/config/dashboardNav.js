@@ -1,4 +1,4 @@
-import { TrendCharts, Box, User } from '@element-plus/icons-vue'
+import { House, TrendCharts, Box, User } from '@element-plus/icons-vue'
 
 /** 桌面侧栏：监控 / 会员计划 / 我的 */
 export const desktopNavItems = [
@@ -28,14 +28,22 @@ export const desktopNavItems = [
   },
 ]
 
-/** 移动底栏：监控 / 会员 / 我的 */
+/** 移动底栏：首页公开；监控 / 会员 / 我的 */
 export const mobileNavItems = [
   {
-    id: 'usage',
+    id: 'home',
     label: '首页',
     shortLabel: '首页',
-    iconComponent: TrendCharts,
+    iconComponent: House,
     vantIcon: 'home-o',
+    path: '/',
+  },
+  {
+    id: 'usage',
+    label: '监控',
+    shortLabel: '监控',
+    iconComponent: TrendCharts,
+    vantIcon: 'chart-trending-o',
     path: '/dashboard/usage',
   },
   {
@@ -64,6 +72,9 @@ export function getDashboardNavItems(isMobile) {
 }
 
 export function isDashboardNavActive(routePath, itemPath) {
+  if (itemPath === '/') {
+    return routePath === '/' || routePath === ''
+  }
   if (itemPath === '/dashboard/account') {
     return routePath === itemPath || routePath.startsWith('/dashboard/account/')
   }

@@ -31,6 +31,11 @@ const routes = [
         component: () => import('@/views/Resources.vue')
       },
       {
+        path: 'docs',
+        name: 'OpenDocs',
+        component: () => import('@/views/OpenDocs.vue')
+      },
+      {
         path: 'payment/return',
         name: 'PaymentReturn',
         component: () => import('@/views/PaymentReturn.vue'),

@@ -1,0 +1,616 @@
+<template>
+  <div class="open-docs">
+    <div class="open-docs__tabs" role="tablist" aria-label="文档频道">
+      <button
+        v-for="tab in tabs"
+        :key="tab.id"
+        type="button"
+        role="tab"
+        class="open-docs__tab"
+        :class="{ 'is-active': activeTabId === tab.id }"
+        :aria-selected="activeTabId === tab.id"
+        @click="selectTab(tab.id)"
+      >
+        {{ tab.name }}
+      </button>
+      <p v-if="!loading && !tabs.length" class="open-docs__tabs-empty">暂无文档频道</p>
+    </div>
+
+    <div class="open-docs__body">
+      <aside class="open-docs__side" aria-label="文档分类">
+        <div v-if="loading" class="open-docs__hint">加载中…</div>
+        <template v-else-if="sideGroups.length">
+          <div v-for="group in sideGroups" :key="group.id" class="open-docs__group">
+            <p class="open-docs__group-title">{{ group.name }}</p>
+            <button
+              v-for="doc in group.documents"
+              :key="doc.id"
+              type="button"
+              class="open-docs__nav-item"
+              :class="{ 'is-active': activeDocId === doc.id }"
+              @click="selectDoc(doc.id)"
+            >
+              {{ doc.title }}
+            </button>
+            <template v-if="group.children?.length">
+              <div
+                v-for="child in group.children"
+                :key="child.id"
+                class="open-docs__subgroup"
+              >
+                <p class="open-docs__subgroup-title">{{ child.name }}</p>
+                <button
+                  v-for="doc in child.documents"
+                  :key="doc.id"
+                  type="button"
+                  class="open-docs__nav-item"
+                  :class="{ 'is-active': activeDocId === doc.id }"
+                  @click="selectDoc(doc.id)"
+                >
+                  {{ doc.title }}
+                </button>
+                <p
+                  v-if="!child.documents?.length"
+                  class="open-docs__nav-empty"
+                >
+                  暂无文档
+                </p>
+              </div>
+            </template>
+            <p
+              v-if="!group.documents?.length && !group.children?.length"
+              class="open-docs__nav-empty"
+            >
+              暂无文档
+            </p>
+          </div>
+        </template>
+        <p v-else class="open-docs__hint">该频道下暂无分类</p>
+      </aside>
+
+      <main class="open-docs__main">
+        <div v-if="docLoading" class="open-docs__hint">加载正文…</div>
+        <template v-else-if="currentDoc">
+          <div class="open-docs__article-head">
+            <div>
+              <h1 class="open-docs__title">{{ currentDoc.title }}</h1>
+              <p v-if="currentDoc.structureName" class="open-docs__meta">
+                {{ currentDoc.structureName }}
+              </p>
+            </div>
+            <button type="button" class="open-docs__copy" @click="copyPage">
+              复制页面
+            </button>
+          </div>
+          <div class="open-docs__content" v-html="renderedHtml" />
+        </template>
+        <p v-else class="open-docs__hint">请选择左侧文档查看内容</p>
+      </main>
+
+      <aside v-if="toc.length" class="open-docs__toc" aria-label="本页目录">
+        <p class="open-docs__toc-title">在此页面</p>
+        <a
+          v-for="item in toc"
+          :key="item.id"
+          class="open-docs__toc-link"
+          :class="{ 'is-h3': item.level === 3 }"
+          :href="`#${item.id}`"
+          @click.prevent="scrollToHeading(item.id)"
+        >
+          {{ item.text }}
+        </a>
+      </aside>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { getOpenDocsBootstrap, getOpenDocDetail } from '@/api/openDocs'
+import {
+  renderDocContent,
+  extractToc,
+  injectHeadingIds,
+} from '@/utils/renderDocContent'
+
+const route = useRoute()
+const router = useRouter()
+
+const loading = ref(false)
+const docLoading = ref(false)
+const tabs = ref([])
+const activeTabId = ref('')
+const activeDocId = ref('')
+const currentDoc = ref(null)
+const renderedHtml = ref('')
+const toc = ref([])
+
+let docSeq = 0
+
+const activeTab = computed(() => tabs.value.find((t) => t.id === activeTabId.value) || null)
+
+const sideGroups = computed(() => {
+  const tab = activeTab.value
+  if (!tab) return []
+  // 顶级 Tab 的直接子节点作为侧栏分组；若无子节点，则用 Tab 自身文档
+  if (tab.children?.length) return tab.children
+  return [
+    {
+      id: tab.id,
+      name: tab.name,
+      documents: tab.documents || [],
+      children: [],
+    },
+  ]
+})
+
+const collectDocs = (nodes, bag = []) => {
+  ;(nodes || []).forEach((n) => {
+    ;(n.documents || []).forEach((d) => bag.push(d))
+    if (n.children?.length) collectDocs(n.children, bag)
+  })
+  return bag
+}
+
+const firstDocIdInTab = (tab) => {
+  if (!tab) return ''
+  const own = tab.documents?.[0]?.id
+  if (own) return own
+  const nested = collectDocs(tab.children || [])
+  return nested[0]?.id || ''
+}
+
+const syncQuery = (tabId, docId) => {
+  const query = {}
+  if (tabId) query.tab = tabId
+  if (docId) query.doc = docId
+  router.replace({ name: 'OpenDocs', query }).catch(() => {})
+}
+
+const selectTab = (tabId) => {
+  if (!tabId || tabId === activeTabId.value) return
+  activeTabId.value = tabId
+  const nextDoc = firstDocIdInTab(tabs.value.find((t) => t.id === tabId))
+  activeDocId.value = nextDoc
+  syncQuery(tabId, nextDoc)
+  if (nextDoc) loadDoc(nextDoc)
+  else {
+    currentDoc.value = null
+    renderedHtml.value = ''
+    toc.value = []
+  }
+}
+
+const selectDoc = (docId) => {
+  if (!docId) return
+  activeDocId.value = docId
+  syncQuery(activeTabId.value, docId)
+  loadDoc(docId)
+}
+
+const loadDoc = async (id) => {
+  const seq = ++docSeq
+  docLoading.value = true
+  try {
+    const res = await getOpenDocDetail(id)
+    if (seq !== docSeq) return
+    if (res?.success && res.data) {
+      currentDoc.value = res.data
+      const html = renderDocContent(res.data)
+      const headings = extractToc(html)
+      toc.value = headings
+      // injectHeadingIds 后再走一遍消毒（id 为我们生成的安全值）
+      renderedHtml.value = renderDocContent({
+        format: 'html',
+        content: injectHeadingIds(html, headings),
+      })
+    } else {
+      currentDoc.value = null
+      renderedHtml.value = ''
+      toc.value = []
+    }
+  } catch {
+    if (seq !== docSeq) return
+    currentDoc.value = null
+    renderedHtml.value = ''
+    toc.value = []
+  } finally {
+    if (seq === docSeq) docLoading.value = false
+  }
+}
+
+const findTabIdForDoc = (docId) => {
+  for (const tab of tabs.value) {
+    if ((tab.documents || []).some((d) => d.id === docId)) return tab.id
+    const nested = collectDocs(tab.children || [])
+    if (nested.some((d) => d.id === docId)) return tab.id
+  }
+  return ''
+}
+
+const bootstrap = async () => {
+  loading.value = true
+  try {
+    const res = await getOpenDocsBootstrap()
+    tabs.value = res?.success && Array.isArray(res.data?.tabs) ? res.data.tabs : []
+
+    const qTab = String(route.query.tab || '')
+    const qDoc = String(route.query.doc || '')
+    let tabId = qTab && tabs.value.some((t) => t.id === qTab) ? qTab : tabs.value[0]?.id || ''
+    let docId = qDoc || ''
+
+    if (docId) {
+      const owner = findTabIdForDoc(docId)
+      if (owner) tabId = owner
+      else docId = ''
+    }
+    if (!docId) docId = firstDocIdInTab(tabs.value.find((t) => t.id === tabId))
+
+    activeTabId.value = tabId
+    activeDocId.value = docId
+    syncQuery(tabId, docId)
+    if (docId) await loadDoc(docId)
+  } catch {
+    tabs.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+const scrollToHeading = (id) => {
+  const el = document.getElementById(id)
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+const copyPage = async () => {
+  const text = currentDoc.value?.content || currentDoc.value?.title || ''
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+    ElMessage.success('已复制到剪贴板')
+  } catch {
+    ElMessage.error('复制失败')
+  }
+}
+
+watch(
+  () => [route.query.tab, route.query.doc],
+  ([tab, doc]) => {
+    if (tab && tab !== activeTabId.value && tabs.value.some((t) => t.id === tab)) {
+      activeTabId.value = String(tab)
+    }
+    if (doc && doc !== activeDocId.value) {
+      activeDocId.value = String(doc)
+      loadDoc(String(doc))
+    }
+  },
+)
+
+onMounted(bootstrap)
+</script>
+
+<style scoped>
+.open-docs {
+  min-height: 100vh;
+  padding-top: 80px;
+  background: #fafaf9;
+  color: #1c1917;
+}
+
+.open-docs__tabs {
+  position: sticky;
+  top: 80px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 28px;
+  border-bottom: 1px solid rgba(28, 25, 23, 0.08);
+  background: rgba(250, 250, 249, 0.92);
+  backdrop-filter: blur(8px);
+  overflow-x: auto;
+}
+
+.open-docs__tab {
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  padding: 14px 16px;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(28, 25, 23, 0.55);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.open-docs__tab.is-active {
+  color: #1c1917;
+  border-bottom-color: #1c1917;
+}
+
+.open-docs__tabs-empty {
+  margin: 12px 0;
+  font-size: 13px;
+  color: rgba(28, 25, 23, 0.45);
+}
+
+.open-docs__body {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 28px 64px;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 200px;
+  gap: 28px;
+  align-items: start;
+}
+
+.open-docs__side,
+.open-docs__toc {
+  position: sticky;
+  top: 140px;
+  max-height: calc(100vh - 160px);
+  overflow: auto;
+}
+
+.open-docs__group + .open-docs__group {
+  margin-top: 18px;
+}
+
+.open-docs__group-title {
+  margin: 0 0 8px;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(28, 25, 23, 0.45);
+  text-transform: none;
+}
+
+.open-docs__subgroup {
+  margin: 8px 0 8px 8px;
+}
+
+.open-docs__subgroup-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(28, 25, 23, 0.55);
+}
+
+.open-docs__nav-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 8px 10px;
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 13px;
+  color: rgba(28, 25, 23, 0.72);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.open-docs__nav-item:hover {
+  background: rgba(28, 25, 23, 0.04);
+}
+
+.open-docs__nav-item.is-active {
+  background: rgba(28, 25, 23, 0.07);
+  color: #1c1917;
+  font-weight: 600;
+}
+
+.open-docs__nav-empty,
+.open-docs__hint {
+  margin: 6px 0;
+  font-size: 13px;
+  color: rgba(28, 25, 23, 0.4);
+}
+
+.open-docs__main {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid rgba(28, 25, 23, 0.06);
+  border-radius: 16px;
+  padding: 28px 32px 40px;
+  box-shadow: 0 10px 30px rgba(28, 25, 23, 0.03);
+}
+
+.open-docs__article-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.open-docs__title {
+  margin: 0 0 6px;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.open-docs__meta {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(28, 25, 23, 0.45);
+}
+
+.open-docs__copy {
+  flex-shrink: 0;
+  border: 1px solid rgba(28, 25, 23, 0.12);
+  border-radius: 999px;
+  background: #fff;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(28, 25, 23, 0.7);
+  cursor: pointer;
+}
+
+.open-docs__copy:hover {
+  border-color: rgba(28, 25, 23, 0.24);
+  color: #1c1917;
+}
+
+.open-docs__content {
+  font-family: 'Inter', 'PingFang SC', sans-serif;
+  font-size: 15px;
+  line-height: 1.75;
+  color: rgba(28, 25, 23, 0.86);
+}
+
+.open-docs__content :deep(h2),
+.open-docs__content :deep(h3) {
+  margin: 1.6em 0 0.6em;
+  scroll-margin-top: 140px;
+  font-family: 'Space Grotesk', 'PingFang SC', sans-serif;
+  letter-spacing: -0.02em;
+  color: #1c1917;
+}
+
+.open-docs__content :deep(h2) {
+  font-size: 22px;
+}
+
+.open-docs__content :deep(h3) {
+  font-size: 18px;
+}
+
+.open-docs__content :deep(p) {
+  margin: 0 0 1em;
+}
+
+.open-docs__content :deep(ul),
+.open-docs__content :deep(ol) {
+  margin: 0 0 1em;
+  padding-left: 1.3em;
+}
+
+.open-docs__content :deep(code) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  background: rgba(28, 25, 23, 0.06);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+.open-docs__content :deep(pre) {
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #1c1917;
+  color: #f5f5f4;
+  margin: 0 0 1.2em;
+}
+
+.open-docs__content :deep(pre code) {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.open-docs__content :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 1.2em;
+  font-size: 14px;
+}
+
+.open-docs__content :deep(th),
+.open-docs__content :deep(td) {
+  border: 1px solid rgba(28, 25, 23, 0.1);
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.open-docs__content :deep(th) {
+  background: rgba(28, 25, 23, 0.03);
+}
+
+.open-docs__content :deep(a) {
+  color: #1c1917;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.open-docs__content :deep(.doc-plain) {
+  white-space: pre-wrap;
+  background: rgba(28, 25, 23, 0.03);
+  color: inherit;
+}
+
+.open-docs__toc-title {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(28, 25, 23, 0.45);
+}
+
+.open-docs__toc-link {
+  display: block;
+  padding: 5px 0;
+  font-size: 13px;
+  color: rgba(28, 25, 23, 0.62);
+  text-decoration: none;
+  line-height: 1.4;
+}
+
+.open-docs__toc-link.is-h3 {
+  padding-left: 12px;
+  font-size: 12px;
+}
+
+.open-docs__toc-link:hover {
+  color: #1c1917;
+}
+
+@media (max-width: 1100px) {
+  .open-docs__body {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .open-docs__toc {
+    display: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .open-docs__tabs {
+    padding: 0 16px;
+    top: 72px;
+  }
+
+  .open-docs__body {
+    grid-template-columns: 1fr;
+    padding: 16px 16px 48px;
+  }
+
+  .open-docs__side {
+    position: relative;
+    top: auto;
+    max-height: none;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .open-docs__group {
+    min-width: max-content;
+  }
+
+  .open-docs__main {
+    padding: 20px 18px 28px;
+  }
+}
+</style>

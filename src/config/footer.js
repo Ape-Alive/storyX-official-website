@@ -21,13 +21,14 @@ export const footerColumns = [
       { label: '制作流程', to: '/workflow' },
       { label: '资源中心', to: '/resources' },
       { label: '定价', to: '/pricing' },
+      { label: '开放文档', to: '/docs' },
     ],
   },
   {
     title: '帮助中心',
     links: [
-      { label: '使用文档', to: '/resources' },
-      { label: '常见问题', to: '/resources' },
+      { label: '使用文档', to: '/docs' },
+      { label: '常见问题', to: '/docs' },
       { label: '联系支持', href: 'mailto:vip@huihuo.ai' },
       { label: '控制台', to: '/dashboard/usage' },
     ],

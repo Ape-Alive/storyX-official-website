@@ -74,7 +74,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { House, Guide, Collection, Ticket } from '@element-plus/icons-vue'
+import { House, Guide, Collection, Ticket, Document } from '@element-plus/icons-vue'
 import {
   getCurrentAppDownload,
   getCurrentAppDownloadAsync,
@@ -117,6 +117,8 @@ const isHomeActive = () => route.path === '/' || route.name === 'Home'
 const isWorkflowActive = () => route.path === '/workflow' || route.name === 'Workflow'
 const isResourcesActive = () => route.path === '/resources' || route.name === 'Resources'
 const isPricingActive = () => route.path === '/pricing' || route.name === 'Pricing'
+const isOpenDocsActive = () =>
+  route.path === '/docs' || route.path.startsWith('/docs/') || route.name === 'OpenDocs'
 
 const navItems = [
   {
@@ -150,6 +152,14 @@ const navItems = [
     shortLabel: '定价',
     icon: Ticket,
     isActive: isPricingActive
+  },
+  {
+    id: 'docs',
+    to: '/docs',
+    label: '开放文档',
+    shortLabel: '文档',
+    icon: Document,
+    isActive: isOpenDocsActive
   }
 ]
 
@@ -363,7 +373,7 @@ const handleDownload = () => {
   bottom: 0;
   z-index: 300;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 0;
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
   pointer-events: auto;

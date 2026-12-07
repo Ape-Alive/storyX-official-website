@@ -194,6 +194,10 @@
                 v-for="item in docs"
                 :key="item.id"
                 class="resources-doc"
+                role="link"
+                tabindex="0"
+                @click="openDoc(item)"
+                @keydown.enter.prevent="openDoc(item)"
               >
                 <span class="resources-doc__icon" aria-hidden="true">
                   <svg v-if="item.icon === 'rocket'" viewBox="0 0 24 24" fill="none">
@@ -350,6 +354,7 @@
 
 <script setup>
 import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   getWebsiteResourcesOverview,
   getWebsiteResourcesByCategory,
@@ -362,6 +367,7 @@ import {
 } from '@/config/resources'
 import { WORKFLOW_IMAGES } from '@/config/cdn'
 
+const router = useRouter()
 const hero = resourceHero
 const sortTabs = resourceSortTabs
 const promo = resourcePromo
@@ -487,6 +493,14 @@ const mapDoc = (item) => ({
   desc: item.summary || item.structureName || '',
   icon: pickDocIcon(item),
 })
+
+const openDoc = (item) => {
+  if (!item?.id) {
+    router.push({ name: 'OpenDocs' })
+    return
+  }
+  router.push({ name: 'OpenDocs', query: { doc: item.id } })
+}
 
 const mapCamera = (item) => {
   const cover = item.previewUrl || FALLBACK_COVER
@@ -1057,7 +1071,7 @@ onUnmounted(() => {
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.62);
   border: 1px solid rgba(28, 25, 23, 0.06);
-  cursor: default;
+  cursor: pointer;
   transition: transform 0.2s ease, background 0.2s ease;
 }
 

@@ -1,19 +1,21 @@
 <template>
   <div class="open-docs">
-    <div class="open-docs__tabs" role="tablist" aria-label="文档频道">
-      <button
-        v-for="tab in tabs"
-        :key="tab.id"
-        type="button"
-        role="tab"
-        class="open-docs__tab"
-        :class="{ 'is-active': activeTabId === tab.id }"
-        :aria-selected="activeTabId === tab.id"
-        @click="selectTab(tab.id)"
-      >
-        {{ tab.name }}
-      </button>
-      <p v-if="!loading && !tabs.length" class="open-docs__tabs-empty">暂无文档频道</p>
+    <div class="open-docs__tabs-bar">
+      <div class="open-docs__tabs" role="tablist" aria-label="文档频道">
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          type="button"
+          role="tab"
+          class="open-docs__tab"
+          :class="{ 'is-active': activeTabId === tab.id }"
+          :aria-selected="activeTabId === tab.id"
+          @click="selectTab(tab.id)"
+        >
+          {{ tab.name }}
+        </button>
+        <p v-if="!loading && !tabs.length" class="open-docs__tabs-empty">暂无文档频道</p>
+      </div>
     </div>
 
     <div class="open-docs__body">
@@ -299,17 +301,23 @@ onMounted(bootstrap)
   color: #1c1917;
 }
 
-.open-docs__tabs {
+.open-docs__tabs-bar {
   position: sticky;
   top: 80px;
   z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 28px;
   border-bottom: 1px solid rgba(28, 25, 23, 0.08);
   background: rgba(250, 250, 249, 0.92);
   backdrop-filter: blur(8px);
+}
+
+/* 与下方内容区同宽同左右边距，使 Tab 左缘与侧栏对齐 */
+.open-docs__tabs {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   overflow-x: auto;
 }
 
@@ -325,6 +333,11 @@ onMounted(bootstrap)
   cursor: pointer;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
+}
+
+/* 首个 Tab 文字与侧栏「开始使用」左缘对齐 */
+.open-docs__tab:first-of-type {
+  padding-left: 0;
 }
 
 .open-docs__tab.is-active {
@@ -361,12 +374,12 @@ onMounted(bootstrap)
 }
 
 .open-docs__group-title {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-family: 'Inter', 'PingFang SC', sans-serif;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: rgba(28, 25, 23, 0.45);
+  letter-spacing: 0.01em;
+  color: #1c1917;
   text-transform: none;
 }
 
@@ -415,11 +428,11 @@ onMounted(bootstrap)
 
 .open-docs__main {
   min-width: 0;
-  background: #fff;
-  border: 1px solid rgba(28, 25, 23, 0.06);
-  border-radius: 16px;
-  padding: 28px 32px 40px;
-  box-shadow: 0 10px 30px rgba(28, 25, 23, 0.03);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 8px 8px 40px;
+  box-shadow: none;
 }
 
 .open-docs__article-head {
@@ -585,9 +598,12 @@ onMounted(bootstrap)
 }
 
 @media (max-width: 800px) {
+  .open-docs__tabs-bar {
+    top: 72px;
+  }
+
   .open-docs__tabs {
     padding: 0 16px;
-    top: 72px;
   }
 
   .open-docs__body {
@@ -610,7 +626,7 @@ onMounted(bootstrap)
   }
 
   .open-docs__main {
-    padding: 20px 18px 28px;
+    padding: 4px 0 28px;
   }
 }
 </style>

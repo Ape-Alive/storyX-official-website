@@ -39,7 +39,7 @@ const isAuthOpen = ref(false)
 /** 首页加载特效期间隐藏顶栏（进入首页先藏，避免闪一下） */
 const hideChrome = ref(route.name === 'Home')
 /** 仅官网导览页展示页脚；登录态控制台、鉴权页不展示 */
-const FOOTER_ROUTE_NAMES = new Set(['Home', 'Workflow', 'Resources', 'Pricing'])
+const FOOTER_ROUTE_NAMES = new Set(['Home', 'Workflow', 'Resources', 'Pricing', 'OpenDocs'])
 const showFooter = computed(
   () => !hideChrome.value && FOOTER_ROUTE_NAMES.has(String(route.name || '')),
 )

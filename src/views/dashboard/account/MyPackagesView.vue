@@ -212,7 +212,7 @@ onMounted(() => {
 
 <style scoped>
 .my-packages {
-  color: #1c1917;
+  color: var(--surface-ink);
   padding-top: 0;
 }
 
@@ -234,7 +234,7 @@ onMounted(() => {
 .my-packages__desc {
   margin: 0;
   font-size: 13px;
-  color: rgba(28, 25, 23, 0.55);
+  color: var(--surface-muted);
 }
 
 .my-packages__renew {
@@ -242,21 +242,22 @@ onMounted(() => {
   padding: 9px 16px;
   border: none;
   border-radius: 999px;
-  background: #111;
-  color: #fff;
+  background: var(--accent-color);
+  color: var(--accent-contrast);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .my-packages__renew:hover {
-  background: #000;
+  background: var(--surface-ink);
+  color: var(--surface-card);
 }
 
 .my-packages__empty {
   padding: 48px 16px;
   text-align: center;
-  color: rgba(28, 25, 23, 0.55);
+  color: var(--surface-muted);
   font-size: 14px;
 }
 
@@ -265,7 +266,7 @@ onMounted(() => {
   margin: 12px auto 0;
   border: none;
   background: transparent;
-  color: #111;
+  color: var(--surface-ink);
   font-size: 14px;
   font-weight: 700;
   text-decoration: underline;
@@ -278,11 +279,11 @@ onMounted(() => {
   justify-content: space-between;
   gap: 20px;
   padding: 18px 0;
-  border-bottom: 1px solid rgba(28, 25, 23, 0.08);
+  border-bottom: 1px solid var(--surface-line);
 }
 
 .pkg-card:first-of-type {
-  border-top: 1px solid rgba(28, 25, 23, 0.08);
+  border-top: 1px solid var(--surface-line);
 }
 
 .pkg-card__title-row {
@@ -303,7 +304,7 @@ onMounted(() => {
 .pkg-card__reason {
   margin: 0;
   font-size: 13px;
-  color: rgba(28, 25, 23, 0.55);
+  color: var(--surface-muted);
   line-height: 1.45;
 }
 
@@ -320,7 +321,7 @@ onMounted(() => {
 
 .pkg-card__quota-label {
   font-size: 12px;
-  color: rgba(28, 25, 23, 0.45);
+  color: var(--surface-faint);
   font-weight: 650;
 }
 
@@ -334,7 +335,7 @@ onMounted(() => {
 .pkg-card__quota-sub {
   margin-top: 4px;
   font-size: 12px;
-  color: rgba(28, 25, 23, 0.5);
+  color: var(--surface-muted);
 }
 
 .status-tag {
@@ -343,19 +344,19 @@ onMounted(() => {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  background: rgba(28, 25, 23, 0.08);
-  color: rgba(28, 25, 23, 0.7);
+  background: var(--surface-chip);
+  color: var(--surface-muted);
 }
 
 .status-tag.is-active {
-  background: rgba(17, 17, 17, 0.1);
-  color: #111;
+  background: var(--surface-chip);
+  color: var(--surface-ink);
 }
 
 .status-tag.is-expired,
 .status-tag.is-inactive {
-  background: rgba(28, 25, 23, 0.06);
-  color: rgba(28, 25, 23, 0.45);
+  background: var(--surface-chip);
+  color: var(--surface-faint);
 }
 
 .status-tag.is-no_quota {
@@ -370,7 +371,7 @@ onMounted(() => {
 .mobile-pkg-quota {
   margin-top: 4px;
   font-size: 12px;
-  color: rgba(28, 25, 23, 0.55);
+  color: var(--surface-muted);
   font-weight: 650;
 }
 

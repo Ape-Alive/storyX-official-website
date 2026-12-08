@@ -587,11 +587,11 @@ watch(() => route.hash, scrollToHash)
 
 <style scoped>
 .account-page {
-  --ink: #1c1917;
-  --muted: rgba(28, 25, 23, 0.55);
-  --line: rgba(28, 25, 23, 0.1);
-  --card: var(--bg-card, #f2f1ed);
-  --soft: rgba(28, 25, 23, 0.04);
+  --ink: var(--surface-ink);
+  --muted: var(--surface-muted);
+  --line: var(--surface-line);
+  --card: var(--surface-card);
+  --soft: var(--surface-soft);
   --warn: #a16207;
   --warn-bg: rgba(161, 98, 7, 0.1);
 
@@ -605,7 +605,7 @@ watch(() => route.hash, scrollToHash)
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 18px 20px;
-  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+  box-shadow: var(--shadow-sm);
   scroll-margin-top: 88px;
 }
 
@@ -654,15 +654,15 @@ watch(() => route.hash, scrollToHash)
   margin-bottom: 16px;
   padding: 22px 24px;
   background:
-    radial-gradient(ellipse 80% 120% at 100% 0%, rgba(28, 25, 23, 0.08), transparent 55%),
-    linear-gradient(135deg, #f4f3f1 0%, #ebeae7 100%);
-  border-color: rgba(28, 25, 23, 0.08);
+    radial-gradient(ellipse 80% 120% at 100% 0%, var(--surface-chip), transparent 55%),
+    var(--surface-panel);
+  border-color: var(--surface-line);
 }
 
 .profile-banner.card {
   background:
-    radial-gradient(ellipse 80% 120% at 100% 0%, rgba(28, 25, 23, 0.08), transparent 55%),
-    linear-gradient(135deg, #f4f3f1 0%, #ebeae7 100%);
+    radial-gradient(ellipse 80% 120% at 100% 0%, var(--surface-chip), transparent 55%),
+    var(--surface-panel);
 }
 
 .profile-banner__left {
@@ -676,8 +676,8 @@ watch(() => route.hash, scrollToHash)
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: #111;
-  color: #fff;
+  background: var(--accent-color);
+  color: var(--accent-contrast);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -702,8 +702,8 @@ watch(() => route.hash, scrollToHash)
   display: inline-flex;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #111;
-  color: #fff;
+  background: var(--accent-color);
+  color: var(--accent-contrast);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -749,7 +749,7 @@ watch(() => route.hash, scrollToHash)
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  background: rgba(28, 25, 23, 0.06);
+  background: var(--surface-chip);
   color: var(--muted);
 }
 
@@ -759,7 +759,7 @@ watch(() => route.hash, scrollToHash)
 }
 
 .invite-badge.is-muted {
-  background: rgba(28, 25, 23, 0.06);
+  background: var(--surface-chip);
   color: var(--muted);
 }
 
@@ -779,7 +779,7 @@ watch(() => route.hash, scrollToHash)
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.45);
+  background: var(--surface-soft);
 }
 
 .invite-mini__label {
@@ -855,7 +855,7 @@ watch(() => route.hash, scrollToHash)
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.35);
+  background: var(--surface-soft);
 }
 
 .invite-strategy__head {
@@ -883,7 +883,7 @@ watch(() => route.hash, scrollToHash)
   gap: 12px;
   align-items: center;
   padding: 10px 0;
-  border-top: 1px solid rgba(28, 25, 23, 0.06);
+  border-top: 1px solid var(--surface-line);
 }
 
 .strategy-item:first-of-type {
@@ -907,7 +907,7 @@ watch(() => route.hash, scrollToHash)
 
 .strategy-item__meta .dot {
   margin: 0 5px;
-  color: rgba(28, 25, 23, 0.25);
+  color: var(--surface-faint);
 }
 
 .strategy-item__desc {
@@ -925,7 +925,7 @@ watch(() => route.hash, scrollToHash)
 .strategy-item__reward-num {
   font-size: 16px;
   font-weight: 800;
-  color: #1c1917;
+  color: var(--surface-ink);
 }
 
 .strategy-item__reward-label {
@@ -966,7 +966,7 @@ watch(() => route.hash, scrollToHash)
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: rgba(28, 25, 23, 0.7);
+  color: var(--surface-muted);
 }
 
 .order-row__main,
@@ -1027,14 +1027,14 @@ watch(() => route.hash, scrollToHash)
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  background: rgba(28, 25, 23, 0.06);
-  color: rgba(28, 25, 23, 0.6);
+  background: var(--surface-chip);
+  color: var(--surface-muted);
 }
 
 .status-pill.is-active,
 .status-pill.is-paid {
-  background: rgba(17, 17, 17, 0.1);
-  color: #111;
+  background: var(--surface-chip);
+  color: var(--surface-ink);
 }
 
 .status-pill.is-pending {
@@ -1046,7 +1046,7 @@ watch(() => route.hash, scrollToHash)
 .status-pill.is-inactive,
 .status-pill.is-cancelled,
 .status-pill.is-refunded {
-  color: rgba(28, 25, 23, 0.4);
+  color: var(--surface-faint);
 }
 
 .status-pill.is-no_quota {
@@ -1066,8 +1066,8 @@ watch(() => route.hash, scrollToHash)
 .support-card__panel {
   padding: 22px 20px;
   background:
-    radial-gradient(ellipse 80% 120% at 100% 0%, rgba(28, 25, 23, 0.08), transparent 55%),
-    linear-gradient(135deg, #f4f3f1 0%, #ebeae7 100%);
+    radial-gradient(ellipse 80% 120% at 100% 0%, var(--surface-chip), transparent 55%),
+    var(--surface-panel);
   color: var(--ink);
   border-right: 1px solid var(--line);
   display: flex;
@@ -1080,7 +1080,7 @@ watch(() => route.hash, scrollToHash)
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  background: rgba(28, 25, 23, 0.08);
+  background: var(--surface-chip);
   color: var(--ink);
   display: flex;
   align-items: center;
@@ -1130,7 +1130,7 @@ watch(() => route.hash, scrollToHash)
   gap: 12px;
   height: 100%;
   box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.35);
+  background: var(--surface-soft);
 }
 
 .form-row {
@@ -1159,7 +1159,7 @@ watch(() => route.hash, scrollToHash)
   padding: 10px 12px;
   font-size: 14px;
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--bg-secondary);
   outline: none;
   font-family: inherit;
   box-sizing: border-box;
@@ -1167,7 +1167,7 @@ watch(() => route.hash, scrollToHash)
 
 .form-field input:focus,
 .form-field textarea:focus {
-  border-color: #111;
+  border-color: var(--accent-color);
 }
 
 .form-field textarea {
@@ -1183,8 +1183,8 @@ watch(() => route.hash, scrollToHash)
   padding: 9px 16px;
   border: none;
   border-radius: 999px;
-  background: #111;
-  color: #fff;
+  background: var(--accent-color);
+  color: var(--accent-contrast);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -1192,7 +1192,8 @@ watch(() => route.hash, scrollToHash)
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #000;
+  background: var(--surface-ink);
+  color: var(--surface-card);
 }
 
 .btn-primary:disabled {

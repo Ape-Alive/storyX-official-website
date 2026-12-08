@@ -226,7 +226,7 @@ onMounted(() => {
 
 <style scoped>
 .invite-view {
-  color: #1c1917;
+  color: var(--surface-ink);
 }
 
 .invite-header {
@@ -251,7 +251,7 @@ onMounted(() => {
 .invite-desc {
   margin: 0;
   font-size: 13px;
-  color: rgba(28, 25, 23, 0.55);
+  color: var(--surface-muted);
 }
 
 .invite-badge {
@@ -259,8 +259,8 @@ onMounted(() => {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  background: rgba(28, 25, 23, 0.06);
-  color: rgba(28, 25, 23, 0.55);
+  background: var(--surface-chip);
+  color: var(--surface-muted);
 }
 
 .invite-badge.is-active {
@@ -269,20 +269,20 @@ onMounted(() => {
 }
 
 .invite-badge.is-muted {
-  background: rgba(28, 25, 23, 0.06);
-  color: rgba(28, 25, 23, 0.55);
+  background: var(--surface-chip);
+  color: var(--surface-muted);
 }
 
 .refresh-btn,
 .copy-btn {
-  border: 1px solid rgba(28, 25, 23, 0.12);
+  border: 1px solid var(--surface-line);
   border-radius: 8px;
-  background: rgba(28, 25, 23, 0.04);
+  background: var(--surface-soft);
   padding: 7px 12px;
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
-  color: #1c1917;
+  color: var(--surface-ink);
 }
 
 .refresh-btn:disabled,
@@ -314,15 +314,15 @@ onMounted(() => {
 
 .invite-card {
   padding: 16px;
-  border: 1px solid rgba(28, 25, 23, 0.1);
+  border: 1px solid var(--surface-line);
   border-radius: 12px;
-  background: var(--bg-card, #f2f1ed);
+  background: var(--surface-card);
 }
 
 .invite-card__label {
   font-size: 12px;
   font-weight: 700;
-  color: rgba(28, 25, 23, 0.45);
+  color: var(--surface-faint);
   margin-bottom: 8px;
 }
 
@@ -334,13 +334,13 @@ onMounted(() => {
 .invite-card__sub {
   margin-top: 6px;
   font-size: 12px;
-  color: rgba(28, 25, 23, 0.5);
+  color: var(--surface-muted);
 }
 
 .invite-card__desc {
   margin: 10px 0 0;
   font-size: 13px;
-  color: rgba(28, 25, 23, 0.55);
+  color: var(--surface-muted);
   line-height: 1.5;
 }
 
@@ -372,14 +372,14 @@ onMounted(() => {
 .invite-stat-label {
   margin-top: 2px;
   font-size: 12px;
-  color: rgba(28, 25, 23, 0.5);
+  color: var(--surface-muted);
 }
 
 .invite-strategy {
-  border: 1px solid rgba(28, 25, 23, 0.1);
+  border: 1px solid var(--surface-line);
   border-radius: 12px;
   padding: 16px;
-  background: rgba(255, 255, 255, 0.35);
+  background: var(--surface-soft);
 }
 
 .invite-strategy__head {
@@ -399,7 +399,7 @@ onMounted(() => {
 .invite-strategy__hint,
 .invite-empty {
   font-size: 12px;
-  color: rgba(28, 25, 23, 0.5);
+  color: var(--surface-muted);
 }
 
 .invite-strategy-list {
@@ -415,8 +415,8 @@ onMounted(() => {
   align-items: center;
   padding: 14px 16px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(28, 25, 23, 0.08);
+  background: var(--surface-chip);
+  border: 1px solid var(--surface-line);
 }
 
 .strategy-item__main {
@@ -431,18 +431,18 @@ onMounted(() => {
 .strategy-item__meta {
   margin-top: 4px;
   font-size: 12px;
-  color: rgba(28, 25, 23, 0.55);
+  color: var(--surface-muted);
 }
 
 .strategy-item__meta .dot {
   margin: 0 6px;
-  color: rgba(28, 25, 23, 0.25);
+  color: var(--surface-faint);
 }
 
 .strategy-item__desc {
   margin: 8px 0 0;
   font-size: 12px;
-  color: rgba(28, 25, 23, 0.5);
+  color: var(--surface-muted);
   line-height: 1.45;
 }
 
@@ -459,7 +459,7 @@ onMounted(() => {
 .strategy-item__reward-label {
   margin-top: 2px;
   font-size: 11px;
-  color: rgba(28, 25, 23, 0.5);
+  color: var(--surface-muted);
 }
 
 @media (max-width: 640px) {

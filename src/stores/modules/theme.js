@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 export const useThemeStore = defineStore('theme', () => {
   // 主题：'light' 或 'dark'
   const theme = ref(localStorage.getItem('theme') || 'light')
+  const isDark = computed(() => theme.value === 'dark')
 
   // 切换主题
   const toggleTheme = () => {
@@ -43,6 +44,7 @@ export const useThemeStore = defineStore('theme', () => {
 
   return {
     theme,
+    isDark,
     toggleTheme,
     setTheme
   }

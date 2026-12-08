@@ -37,18 +37,28 @@
   /* 强调色：黑 / 浅灰 */
   --accent-color: #111111;
   --accent-color-light: #525252;
+  --accent-contrast: #ffffff;
   --accent-gradient: linear-gradient(135deg, #111111, #404040);
   --warm-accent: #57534e;
   --soft-gradient: linear-gradient(to bottom right, #78716c, #a8a29e);
+  /* 控制台卡片表面 */
+  --surface-ink: #1c1917;
+  --surface-muted: rgba(28, 25, 23, 0.58);
+  --surface-faint: rgba(28, 25, 23, 0.4);
+  --surface-line: rgba(28, 25, 23, 0.1);
+  --surface-card: #fffdf9;
+  --surface-soft: rgba(28, 25, 23, 0.04);
+  --surface-chip: rgba(28, 25, 23, 0.06);
+  --surface-panel: linear-gradient(135deg, #f4f3f1 0%, #ebeae7 100%);
 }
 
 /* 深色主题 */
 :root.dark-theme {
   --bg-primary: #0d0d0d;
-  --bg-secondary: #1a1a1a;
-  --bg-tertiary: #252525;
-  --bg-card: #1f1f1f;
-  --bg-hover: rgba(255, 255, 255, 0.08);
+  --bg-secondary: #141414;
+  --bg-tertiary: #1a1a1a;
+  --bg-card: #161616;
+  --bg-hover: rgba(255, 255, 255, 0.06);
   --text-primary: #ffffff;
   --text-secondary: rgba(255, 255, 255, 0.9);
   --text-tertiary: rgba(255, 255, 255, 0.75);
@@ -63,10 +73,20 @@
   /* 深色主题强调色：浅灰 */
   --accent-color: #e5e5e5;
   --accent-color-light: #a3a3a3;
+  --accent-contrast: #0d0d0d;
   --accent-gradient: linear-gradient(135deg, #f5f5f5, #a3a3a3);
   --warm-accent: #a3a3a3;
   --soft-gradient: linear-gradient(to bottom right, #525252, #737373);
   --el-color-primary: #e5e5e5;
+  /* 控制台卡片表面 */
+  --surface-ink: #f5f5f4;
+  --surface-muted: rgba(245, 245, 244, 0.68);
+  --surface-faint: rgba(245, 245, 244, 0.42);
+  --surface-line: rgba(255, 255, 255, 0.1);
+  --surface-card: #161616;
+  --surface-soft: rgba(255, 255, 255, 0.04);
+  --surface-chip: rgba(255, 255, 255, 0.06);
+  --surface-panel: linear-gradient(135deg, #1a1a1a 0%, #121212 100%);
 }
 
 html, body {

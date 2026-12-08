@@ -30,8 +30,8 @@
           v-if="!plan.unlimited"
           :percentage="planPercentage(plan)"
           :stroke-width="8"
-          :color="plan.status === 'warning' ? '#a16207' : '#111111'"
-          track-color="rgba(28,25,23,0.06)"
+          :color="plan.status === 'warning' ? '#a16207' : 'var(--accent-color)'"
+          track-color="var(--surface-chip)"
           pivot-text=""
         />
         <div class="mobile-active-plan-card__stats">
@@ -611,13 +611,14 @@ onMounted(() => {
 
 <style scoped>
 .plans-view {
-  --pricing-ink: #1c1917;
-  --pricing-muted: rgba(28, 25, 23, 0.58);
-  --pricing-line: rgba(28, 25, 23, 0.1);
-  --pricing-card: #fffdf9;
-  --pricing-accent: #111111;
-  --pricing-accent-soft: rgba(17, 17, 17, 0.12);
-  --pricing-warm: #57534e;
+  --pricing-ink: var(--surface-ink, #1c1917);
+  --pricing-muted: var(--surface-muted, rgba(28, 25, 23, 0.58));
+  --pricing-line: var(--surface-line, rgba(28, 25, 23, 0.1));
+  --pricing-card: var(--surface-card, #fffdf9);
+  --pricing-accent: var(--accent-color, #111111);
+  --pricing-accent-soft: var(--surface-chip, rgba(17, 17, 17, 0.12));
+  --pricing-accent-fg: var(--accent-contrast, #ffffff);
+  --pricing-warm: var(--warm-accent, #57534e);
 
   animation: fadeInSlide 0.5s ease-out;
   padding-top: 8px;
@@ -744,8 +745,8 @@ onMounted(() => {
   padding: 0 16px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: rgba(28, 25, 23, 0.06);
-  color: rgba(28, 25, 23, 0.72);
+  background: var(--surface-chip);
+  color: var(--pricing-muted);
   font-size: 13px;
   font-weight: 650;
   letter-spacing: 0.01em;
@@ -755,13 +756,13 @@ onMounted(() => {
 }
 
 .toolbar-pill:hover {
-  background: rgba(28, 25, 23, 0.09);
+  background: var(--bg-hover);
   color: var(--pricing-ink);
 }
 
 .toolbar-pill.is-active {
-  background: #111;
-  color: #faf7f2;
+  background: var(--pricing-accent);
+  color: var(--pricing-accent-fg);
   box-shadow: none;
 }
 
@@ -770,23 +771,23 @@ onMounted(() => {
 }
 
 .toolbar-pill.is-action:hover {
-  border-color: rgba(17, 17, 17, 0.22);
+  border-color: var(--pricing-line);
   color: var(--pricing-accent);
-  background: rgba(17, 17, 17, 0.08);
+  background: var(--surface-chip);
 }
 
 .toolbar-pill__dot {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: rgba(255, 253, 249, 0.28);
-  box-shadow: inset 0 0 0 3px rgba(255, 253, 249, 0.55);
+  background: color-mix(in srgb, var(--pricing-accent-fg) 28%, transparent);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pricing-accent-fg) 55%, transparent);
   flex-shrink: 0;
 }
 
 .toolbar-pill.is-active .toolbar-pill__dot {
-  background: #fffdf9;
-  box-shadow: inset 0 0 0 3px rgba(28, 25, 23, 0.35);
+  background: var(--pricing-card);
+  box-shadow: inset 0 0 0 3px var(--surface-faint);
 }
 
 .toolbar-pill__chevron {
@@ -803,7 +804,7 @@ onMounted(() => {
   width: min(420px, 100%);
   padding: 4px;
   border-radius: 999px;
-  background: rgba(28, 25, 23, 0.06);
+  background: var(--surface-chip);
   border: 1px solid transparent;
   gap: 4px;
 }
@@ -827,10 +828,10 @@ onMounted(() => {
 }
 
 .tier-btn.active {
-  background: #fffdf9;
-  color: var(--pricing-ink);
+  background: var(--pricing-accent);
+  color: var(--pricing-accent-fg);
   box-shadow: none;
-  border: 1px solid var(--pricing-line);
+  border: 1px solid transparent;
 }
 
 .tier-btn:disabled {
@@ -868,7 +869,7 @@ onMounted(() => {
 
 .plan-col.is-recommended,
 .plan-col.is-current {
-  background: rgba(28, 25, 23, 0.03);
+  background: var(--surface-soft);
 }
 
 .plan-col.is-empty {
@@ -899,14 +900,14 @@ onMounted(() => {
   display: inline-flex;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #111;
-  color: #fff;
+  background: var(--pricing-accent);
+  color: var(--pricing-accent-fg);
   font-size: 11px;
   font-weight: 700;
 }
 
 .plan-col__badge.is-current {
-  background: #525252;
+  background: var(--accent-color-light);
 }
 
 .plan-col__desc {
@@ -948,7 +949,7 @@ onMounted(() => {
 
 .price-original {
   font-size: 13px;
-  color: rgba(28, 25, 23, 0.4);
+  color: var(--surface-faint);
   text-decoration: line-through;
 }
 
@@ -968,8 +969,8 @@ onMounted(() => {
   padding: 12px 16px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: #111;
-  color: #fff;
+  background: var(--pricing-accent);
+  color: var(--pricing-accent-fg);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -977,21 +978,23 @@ onMounted(() => {
 }
 
 .buy-btn:hover:not(:disabled) {
-  background: #000;
+  background: var(--pricing-ink);
+  color: var(--pricing-card);
 }
 
 .buy-btn.is-primary {
-  background: #111;
+  background: var(--pricing-accent);
 }
 
 .buy-btn.is-primary:hover:not(:disabled) {
-  background: #000;
+  background: var(--pricing-ink);
+  color: var(--pricing-card);
 }
 
 .buy-btn.is-current,
 .buy-btn:disabled {
-  background: rgba(28, 25, 23, 0.08);
-  color: rgba(28, 25, 23, 0.45);
+  background: var(--surface-chip);
+  color: var(--surface-faint);
   cursor: not-allowed;
 }
 
@@ -1055,7 +1058,7 @@ onMounted(() => {
   background: transparent;
   font-size: 11px;
   font-weight: 650;
-  color: rgba(28, 25, 23, 0.78);
+  color: var(--pricing-muted);
 }
 
 .plan-col__features {
@@ -1073,10 +1076,10 @@ onMounted(() => {
   align-items: flex-start;
   gap: 10px;
   padding: 10px 0;
-  border-bottom: 1px solid rgba(28, 25, 23, 0.06);
+  border-bottom: 1px solid var(--pricing-line);
   font-size: 13px;
   font-weight: 600;
-  color: rgba(28, 25, 23, 0.78);
+  color: var(--pricing-muted);
   line-height: 1.45;
 }
 
@@ -1093,8 +1096,8 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(17, 17, 17, 0.08);
-  color: #111;
+  background: var(--surface-chip);
+  color: var(--pricing-accent);
 }
 
 .empty-packages {
@@ -1159,11 +1162,11 @@ onMounted(() => {
 .compare-table tbody th {
   text-align: left;
   font-weight: 650;
-  color: rgba(28, 25, 23, 0.82);
+  color: var(--pricing-muted);
 }
 
 .compare-table .is-current {
-  background: rgba(17, 17, 17, 0.05);
+  background: var(--surface-soft);
 }
 
 .compare-yes {
@@ -1187,12 +1190,12 @@ onMounted(() => {
 .compare-quota__item {
   font-size: 12px;
   font-weight: 650;
-  color: rgba(28, 25, 23, 0.82);
+  color: var(--pricing-muted);
   line-height: 1.35;
 }
 
 .compare-no {
-  color: rgba(28, 25, 23, 0.28);
+  color: var(--surface-faint);
   font-weight: 600;
 }
 
@@ -1213,7 +1216,7 @@ onMounted(() => {
   color: var(--pricing-muted);
   font-size: 14px;
   font-weight: 600;
-  background: rgba(255, 253, 249, 0.55);
+  background: color-mix(in srgb, var(--pricing-card) 72%, transparent);
   pointer-events: none;
   border-radius: 16px;
 }
@@ -1227,9 +1230,9 @@ onMounted(() => {
   border-radius: 10px;
   background: linear-gradient(
     90deg,
-    rgba(28, 25, 23, 0.06) 25%,
-    rgba(28, 25, 23, 0.12) 37%,
-    rgba(28, 25, 23, 0.06) 63%
+    var(--surface-chip) 25%,
+    var(--bg-hover) 37%,
+    var(--surface-chip) 63%
   );
   background-size: 400% 100%;
   animation: skeleton-shimmer 1.2s ease infinite;
@@ -1321,7 +1324,8 @@ onMounted(() => {
 .plans-view.is-mobile .tier-switch {
   width: 100%;
   padding: 3px;
-  background: rgba(28, 25, 23, 0.07);
+  background: var(--bg-secondary);
+  border: 1px solid var(--pricing-line);
 }
 
 .plans-view.is-mobile .tier-btn {
@@ -1329,12 +1333,18 @@ onMounted(() => {
   font-size: 13px;
 }
 
+.plans-view.is-mobile .tier-btn.active {
+  background: var(--bg-tertiary);
+  color: var(--pricing-ink);
+  border: 1px solid var(--pricing-line);
+}
+
 .plans-view.is-mobile .plan-matrix {
   margin-bottom: 28px;
   border-top: none;
   border-radius: 14px;
   border: 1px solid var(--pricing-line);
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--bg-secondary, var(--pricing-card));
   overflow: hidden;
   min-height: 0;
   grid-template-columns: 1fr;
@@ -1360,6 +1370,38 @@ onMounted(() => {
   min-height: 44px;
   margin-top: 10px;
   font-size: 15px;
+  background: var(--bg-tertiary);
+  color: var(--pricing-ink);
+  border: 1px solid var(--pricing-line);
+}
+
+.plans-view.is-mobile .buy-btn:hover:not(:disabled) {
+  background: var(--pricing-ink);
+  color: var(--bg-primary);
+}
+
+.plans-view.is-mobile .buy-btn.is-primary {
+  background: var(--pricing-ink);
+  color: var(--bg-primary);
+  border-color: transparent;
+}
+
+.plans-view.is-mobile .buy-btn.is-primary:hover:not(:disabled) {
+  opacity: 0.9;
+  background: var(--pricing-ink);
+  color: var(--bg-primary);
+}
+
+.plans-view.is-mobile .buy-btn.is-current,
+.plans-view.is-mobile .buy-btn:disabled {
+  background: var(--surface-soft);
+  color: var(--surface-faint);
+  border-color: transparent;
+}
+
+.plans-view.is-mobile .plan-col__badge {
+  background: var(--pricing-ink);
+  color: var(--bg-primary);
 }
 
 .plans-view.is-mobile .compare-section {
@@ -1376,7 +1418,7 @@ onMounted(() => {
   -webkit-overflow-scrolling: touch;
   border-radius: 12px;
   border: 1px solid var(--pricing-line);
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--bg-secondary, var(--pricing-card));
 }
 
 .plans-view.is-mobile .compare-table {
@@ -1406,7 +1448,7 @@ onMounted(() => {
     width: 100%;
     justify-self: stretch;
     padding: 3px;
-    background: rgba(28, 25, 23, 0.07);
+    background: var(--surface-chip);
   }
 
   .plan-matrix {
@@ -1429,7 +1471,7 @@ onMounted(() => {
     border-top: none;
     border-radius: 14px;
     border: 1px solid var(--pricing-line);
-    background: rgba(255, 255, 255, 0.55);
+    background: var(--bg-secondary, var(--pricing-card));
     overflow: hidden;
   }
 

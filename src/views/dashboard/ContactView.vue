@@ -366,8 +366,8 @@ const handleSubmit = async () => {
 .submit-btn {
   width: 100%;
   padding: 20px;
-  background: black;
-  color: white;
+  background: var(--accent-color);
+  color: var(--accent-contrast);
   border-radius: 16px;
   font-weight: 900;
   text-transform: uppercase;
@@ -382,7 +382,8 @@ const handleSubmit = async () => {
 }
 
 .submit-btn:hover {
-  background: rgba(0, 0, 0, 0.8);
+  background: var(--surface-ink);
+  color: var(--surface-card);
 }
 
 /* 移动端 */
@@ -436,8 +437,8 @@ const handleSubmit = async () => {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: rgba(17, 17, 17, 0.08);
-  color: #111111;
+  background: var(--surface-chip);
+  color: var(--surface-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -479,8 +480,9 @@ const handleSubmit = async () => {
 }
 
 .mobile-submit-wrap :deep(.van-button--primary) {
-  --van-button-primary-background: #1c1917;
-  --van-button-primary-border-color: #1c1917;
+  --van-button-primary-background: var(--accent-color);
+  --van-button-primary-border-color: var(--accent-color);
+  --van-button-primary-color: var(--accent-contrast);
   font-weight: 700;
 }
 </style>

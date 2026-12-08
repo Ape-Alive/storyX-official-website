@@ -98,7 +98,7 @@ const copyUserId = async () => {
 
 <style scoped>
 .profile-view {
-  color: #1c1917;
+  color: var(--surface-ink);
 }
 
 .profile-header {
@@ -115,7 +115,7 @@ const copyUserId = async () => {
 .profile-desc {
   margin: 0;
   font-size: 13px;
-  color: rgba(28, 25, 23, 0.55);
+  color: var(--surface-muted);
 }
 
 .profile-card {
@@ -123,15 +123,15 @@ const copyUserId = async () => {
   gap: 24px;
   align-items: flex-start;
   padding: 20px 0;
-  border-top: 1px solid rgba(28, 25, 23, 0.08);
+  border-top: 1px solid var(--surface-line);
 }
 
 .profile-avatar {
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: #111;
-  color: #fff;
+  background: var(--accent-color);
+  color: var(--accent-contrast);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -152,7 +152,7 @@ const copyUserId = async () => {
   margin-bottom: 4px;
   font-size: 12px;
   font-weight: 700;
-  color: rgba(28, 25, 23, 0.45);
+  color: var(--surface-faint);
 }
 
 .field-value {
@@ -171,14 +171,14 @@ const copyUserId = async () => {
 }
 
 .icon-btn {
-  border: 1px solid rgba(28, 25, 23, 0.12);
+  border: 1px solid var(--surface-line);
   border-radius: 6px;
-  background: rgba(28, 25, 23, 0.04);
+  background: var(--surface-soft);
   padding: 2px 8px;
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
-  color: rgba(28, 25, 23, 0.7);
+  color: var(--surface-muted);
 }
 
 .profile-view.is-mobile .profile-title {

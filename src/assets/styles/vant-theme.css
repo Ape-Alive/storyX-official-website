@@ -22,17 +22,17 @@
 }
 
 .dark-theme {
-  --van-primary-color: #a3a3a3;
+  --van-primary-color: #e5e5e5;
   --van-text-color: #f5f5f4;
   --van-text-color-2: rgba(245, 245, 244, 0.7);
   --van-text-color-3: rgba(245, 245, 244, 0.45);
   --van-border-color: rgba(255, 255, 255, 0.12);
-  --van-background: #0c0a09;
-  --van-background-2: #1c1917;
-  --van-tabbar-item-active-color: #a3a3a3;
-  --van-dropdown-menu-title-active-text-color: #a3a3a3;
-  --van-calendar-range-edge-background: #111111;
-  --van-button-primary-background: #f5f5f4;
-  --van-button-primary-border-color: #f5f5f4;
-  --van-button-primary-color: #1c1917;
+  --van-background: #0d0d0d;
+  --van-background-2: #161616;
+  --van-tabbar-item-active-color: #e5e5e5;
+  --van-dropdown-menu-title-active-text-color: #e5e5e5;
+  --van-calendar-range-edge-background: #e5e5e5;
+  --van-button-primary-background: #e5e5e5;
+  --van-button-primary-border-color: #e5e5e5;
+  --van-button-primary-color: #0d0d0d;
 }

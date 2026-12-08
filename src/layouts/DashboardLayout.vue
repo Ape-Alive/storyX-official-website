@@ -277,7 +277,8 @@ const openDesktopApp = async () => {
 }
 
 .dashboard-layout.is-mobile .dashboard-container {
-  padding: 12px 16px 88px;
+  /* 预留底栏高度 + 安全区，避免内容被挡住 */
+  padding: 12px 16px calc(72px + env(safe-area-inset-bottom, 0px));
 }
 </style>
 

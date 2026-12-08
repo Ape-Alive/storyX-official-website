@@ -174,7 +174,7 @@ watch(isHub, (hub) => {
 
 <style scoped>
 .mobile-account {
-  color: #1c1917;
+  color: var(--surface-ink);
   padding-bottom: 12px;
 }
 
@@ -184,11 +184,11 @@ watch(isHub, (hub) => {
   gap: 12px;
   padding: 18px 16px;
   border-radius: 16px;
-  border: 1px solid rgba(28, 25, 23, 0.08);
+  border: 1px solid var(--surface-line);
   background:
-    radial-gradient(ellipse 80% 120% at 100% 0%, rgba(28, 25, 23, 0.08), transparent 55%),
-    linear-gradient(135deg, #f4f3f1 0%, #ebeae7 100%);
-  color: #1c1917;
+    radial-gradient(ellipse 80% 120% at 100% 0%, var(--surface-chip), transparent 55%),
+    var(--surface-panel);
+  color: var(--surface-ink);
   margin-bottom: 12px;
 }
 
@@ -196,8 +196,8 @@ watch(isHub, (hub) => {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: #111;
-  color: #fff;
+  background: var(--accent-color);
+  color: var(--accent-contrast);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -227,8 +227,8 @@ watch(isHub, (hub) => {
   display: inline-flex;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #111;
-  color: #fff;
+  background: var(--accent-color);
+  color: var(--accent-contrast);
   font-size: 10px;
   font-weight: 800;
 }
@@ -237,7 +237,7 @@ watch(isHub, (hub) => {
 .hub-profile__id {
   margin-top: 3px;
   font-size: 12px;
-  color: rgba(28, 25, 23, 0.55);
+  color: var(--surface-muted);
   word-break: break-all;
 }
 
@@ -249,13 +249,13 @@ watch(isHub, (hub) => {
 }
 
 .hub-copy {
-  border: 1px solid rgba(28, 25, 23, 0.12);
+  border: 1px solid var(--surface-line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.8);
+  background: var(--surface-soft);
   padding: 2px 8px;
   font-size: 11px;
   font-weight: 650;
-  color: #1c1917;
+  color: var(--surface-ink);
   cursor: pointer;
 }
 
@@ -263,9 +263,9 @@ watch(isHub, (hub) => {
   flex-shrink: 0;
   padding: 8px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(28, 25, 23, 0.14);
-  background: rgba(255, 255, 255, 0.9);
-  color: #1c1917;
+  border: 1px solid var(--surface-line);
+  background: var(--surface-card);
+  color: var(--surface-ink);
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
@@ -280,8 +280,8 @@ watch(isHub, (hub) => {
 }
 
 .hub-stat {
-  background: var(--bg-card, #f2f1ed);
-  border: 1px solid rgba(28, 25, 23, 0.08);
+  background: var(--surface-card);
+  border: 1px solid var(--surface-line);
   border-radius: 14px;
   padding: 12px 8px;
   text-align: center;
@@ -297,7 +297,7 @@ watch(isHub, (hub) => {
 .hub-stat__label {
   margin-top: 4px;
   font-size: 11px;
-  color: rgba(28, 25, 23, 0.5);
+  color: var(--surface-muted);
   font-weight: 650;
 }
 
@@ -312,10 +312,10 @@ watch(isHub, (hub) => {
   gap: 12px;
   padding: 16px;
   border-radius: 16px;
-  border: 1px solid rgba(28, 25, 23, 0.1);
+  border: 1px solid var(--surface-line);
   background:
-    radial-gradient(ellipse 80% 120% at 100% 0%, rgba(28, 25, 23, 0.06), transparent 55%),
-    linear-gradient(135deg, #f4f3f1 0%, #ebeae7 100%);
+    radial-gradient(ellipse 80% 120% at 100% 0%, var(--surface-chip), transparent 55%),
+    var(--surface-panel);
 }
 
 .hub-support__title {
@@ -326,15 +326,15 @@ watch(isHub, (hub) => {
 .hub-support__desc {
   margin-top: 2px;
   font-size: 12px;
-  color: rgba(28, 25, 23, 0.55);
+  color: var(--surface-muted);
 }
 
 .hub-support__btn {
   flex-shrink: 0;
   padding: 10px 14px;
   border-radius: 999px;
-  background: #111;
-  color: #fff;
+  background: var(--accent-color);
+  color: var(--accent-contrast);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
@@ -352,7 +352,7 @@ watch(isHub, (hub) => {
   padding: 6px 0;
   border: none;
   background: transparent;
-  color: rgba(28, 25, 23, 0.7);
+  color: var(--surface-muted);
   font-size: 14px;
   font-weight: 650;
   cursor: pointer;

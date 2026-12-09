@@ -37,7 +37,7 @@
             type="button"
             class="resources-cat"
             :class="{ 'is-active': activeCategory === cat.id }"
-            @click="activeCategory = cat.id"
+            @click="onCategoryClick(cat)"
           >
             <span class="resources-cat__icon" aria-hidden="true">
               <svg v-if="cat.icon === 'grid'" viewBox="0 0 24 24" fill="none">
@@ -184,7 +184,7 @@
                 v-if="activeCategory === 'all'"
                 type="button"
                 class="resources-section__more"
-                @click="activeCategory = 'docs'"
+                @click="goOpenDocs"
               >
                 查看更多 →
               </button>
@@ -494,9 +494,22 @@ const mapDoc = (item) => ({
   icon: pickDocIcon(item),
 })
 
+const goOpenDocs = () => {
+  router.push({ name: 'OpenDocs' })
+}
+
+/** 侧栏「使用文档」跳转开放文档（开发文档）页，其余分类仍页内筛选 */
+const onCategoryClick = (cat) => {
+  if (cat?.id === 'docs') {
+    goOpenDocs()
+    return
+  }
+  activeCategory.value = cat.id
+}
+
 const openDoc = (item) => {
   if (!item?.id) {
-    router.push({ name: 'OpenDocs' })
+    goOpenDocs()
     return
   }
   router.push({ name: 'OpenDocs', query: { doc: item.id } })

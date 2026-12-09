@@ -27,7 +27,6 @@ export const footerColumns = [
   {
     title: '帮助中心',
     links: [
-      { label: '常见问题', to: '/resources' },
       { label: '联系支持', href: 'mailto:vip@huihuo.ai' },
       { label: '控制台', to: '/dashboard/usage' },
     ],
@@ -35,8 +34,15 @@ export const footerColumns = [
   {
     title: '关于',
     links: [
+      {
+        label: '用户协议',
+        to: '/docs?tab=cmxcu4kgh000xjp1f89af8tn3&doc=cmxfyikem001d10qxjtdl0ij1',
+      },
+      {
+        label: '隐私政策',
+        to: '/docs?tab=cmxcu4kgh000xjp1f89af8tn3&doc=cmxfyj61u001f10qxpddvj8hm',
+      },
       { label: '版权声明', href: '#' },
-      { label: '下载客户端', to: '/pricing' },
     ],
   },
 ]

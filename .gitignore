@@ -18,6 +18,9 @@ dist-ssr
 public/videos/*.mp4
 public/videos/*.webm
 
+# 客户端帮助文档（本地维护，暂不提交托管）
+/doc/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

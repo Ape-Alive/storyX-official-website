@@ -72,10 +72,9 @@ const flatLinks = computed(() => {
   const about = footerColumns.find((c) => c.title === '关于')?.links || []
   return [
     ...product,
-    help.find((l) => l.label === '使用文档') || help[0],
+    help.find((l) => l.label === '常见问题'),
     help.find((l) => l.label === '联系支持'),
-    about.find((l) => l.label === '用户协议'),
-    about.find((l) => l.label === '隐私政策'),
+    about.find((l) => l.label === '下载客户端'),
   ].filter(Boolean)
 })
 </script>

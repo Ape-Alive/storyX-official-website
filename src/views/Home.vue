@@ -603,7 +603,7 @@ const loadClipForSegment = async (index) => {
   clipLoadProgress.value = Math.max(4, clipLoadProgress.value > 0 ? 8 : 4)
 
   try {
-    // 先探测 /media-story 是否真是视频（未配 nginx 反代时会返回首页 HTML）
+    // 先探测片源是否可播（同源反代误配时可能返回 HTML；CDN 无 CORS 时仍允许直链）
     clipLoadProgress.value = 10
     const playable = await media.probeClip(index)
     if (token !== clipLoadToken) return
@@ -611,7 +611,7 @@ const loadClipForSegment = async (index) => {
       clipReady.value = false
       clipLoadProgress.value = 0
       console.warn(
-        `[HomeStory] 片段 ${index + 1} 无法加载：请确认线上已配置 /media-story/ 反代到 media.huihuoai.cn`,
+        `[HomeStory] 片段 ${index + 1} 无法加载：请检查 homeStoryVideo.js 片源地址或 CDN 可用性`,
       )
       return
     }

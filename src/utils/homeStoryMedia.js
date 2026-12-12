@@ -2,9 +2,9 @@
  * 首页故事媒体控制器
  *
  * 设计目标：任意跳段不卡
- * 1. 同源地址（/media-story/*）避免 CORS / 混合内容
+ * 1. 支持同源 /media-story/* 或 HTTPS CDN 直链
  * 2. 双缓冲：备路加载好再切，当前画面不黑屏
- * 3. Blob 缓存：整段进内存后跳段零网络
+ * 3. Blob 缓存：整段进内存后跳段零网络（需 CORS；失败则回退直链）
  * 4. 串行预取 + 跳段插队，避免 5 路并行打满带宽
  */
 
@@ -172,6 +172,8 @@ export function createHomeStoryMediaController() {
       else signal.addEventListener('abort', () => ac.abort(), { once: true })
     }
 
+    const isAbsoluteHttp = /^https?:\/\//i.test(src)
+
     try {
       const res = await fetch(src, {
         method: 'GET',
@@ -181,7 +183,10 @@ export function createHomeStoryMediaController() {
         cache: 'no-store',
         signal: ac.signal,
       })
-      if (!(res.ok || res.status === 206)) return false
+      if (!(res.ok || res.status === 206)) {
+        // CDN 无 CORS 时 opaque/失败：绝对地址仍可由 <video> 直链播放
+        return isAbsoluteHttp
+      }
       const ct = res.headers.get('content-type') || ''
       // 读一点点 body，尽快释放连接
       try {
@@ -192,10 +197,12 @@ export function createHomeStoryMediaController() {
       if (isVideoContentType(ct)) return true
       // 少数网关 Range 不带类型但 206：再试 HEAD
       if (res.status === 206 && !ct) return true
-      return false
+      // 跨域拿到响应但类型不明时，绝对地址仍尝试直链
+      return isAbsoluteHttp
     } catch (err) {
       if (err?.name === 'AbortError' || ac.signal.aborted) return false
-      return false
+      // CORS / 网络错误：绝对 HTTPS 片源交给 <video> 直链
+      return isAbsoluteHttp
     } finally {
       if (abortControllers.get(clipIndex) === ac) {
         abortControllers.delete(clipIndex)

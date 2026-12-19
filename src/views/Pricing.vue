@@ -28,8 +28,13 @@
           </button>
         </div>
 
-        <div class="toolbar-actions">
-          <button type="button" class="toolbar-pill is-credit" @click="openCreditMarket">
+        <div class="toolbar-actions" :class="{ 'is-credit-hidden': !showCreditMarketEntry }">
+          <button
+            v-if="showCreditMarketEntry"
+            type="button"
+            class="toolbar-pill is-credit"
+            @click="openCreditMarket"
+          >
             <span>积分超市</span>
           </button>
           <button type="button" class="toolbar-pill is-action" @click="handleProcurement">
@@ -338,6 +343,7 @@ const checkoutVisible = ref(false);
 const checkoutPkg = ref(null);
 const checkoutPriceUnit = ref("/月");
 const creditMarketVisible = ref(false);
+const showCreditMarketEntry = false;
 
 /** 客户端结论：套餐积分可用于的主要 AI 创作能力（展示标签） */
 const QUOTA_USAGE_TAGS = [
@@ -1465,6 +1471,10 @@ onUnmounted(() => {
 
   .toolbar-actions {
     width: 100%;
+  }
+
+  .toolbar-actions.is-credit-hidden {
+    display: none;
   }
 
   .toolbar-pill.is-credit {

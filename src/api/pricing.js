@@ -10,7 +10,7 @@ import request from '@/utils/request'
  * @param {string} [durationUnit] - day | month | year | permanent
  * @param {string} [roleKey] - 套餐绑定的客户端角色标识，如 custom_base_user
  */
-export const getAvailablePackages = (type, durationUnit, roleKey) => {
+export const getAvailablePackages = (type, durationUnit, roleKey, kind) => {
     const params = {}
     if (type) {
         params.type = type
@@ -20,6 +20,9 @@ export const getAvailablePackages = (type, durationUnit, roleKey) => {
     }
     if (roleKey) {
         params.roleKey = roleKey
+    }
+    if (kind) {
+        params.kind = kind
     }
     return request({
         url: '/user/packages/available',

@@ -122,6 +122,7 @@ const STATUS_LABEL = {
   no_quota: '积分用尽',
   inactive: '已禁用',
   not_started: '未开始',
+  frozen: '已冻结',
 }
 
 const formatDate = (value) => {

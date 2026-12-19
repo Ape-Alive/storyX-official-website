@@ -142,6 +142,23 @@
         当前版本暂无可用套餐
       </div>
 
+      <section v-if="creditPackages.length" class="credit-pack-section" aria-labelledby="credit-pack-heading">
+        <h2 id="credit-pack-heading" class="compare-title">积分套餐</h2>
+        <p class="credit-pack-desc">会员积分不够用时可单独购买。需开通对应角色的付费或试用会员；仅补充积分，不改变会员身份。</p>
+        <div class="credit-pack-grid">
+          <article v-for="pkg in creditPackages" :key="pkg.id" class="credit-pack-card">
+            <h3>{{ pkg.displayName || pkg.name }}</h3>
+            <p>{{ pkg.description || `含 ${formatGiftQuota(pkg.quota)} 积分` }}</p>
+            <p v-if="pkg.clientRole?.name" class="credit-pack-role">适用于 {{ pkg.clientRole.name }}</p>
+            <p class="credit-pack-role">{{ formatCreditDuration(pkg) }}</p>
+            <div class="credit-pack-price">¥{{ formatPrice(pkg.finalPrice ?? pkg.price) }}</div>
+            <button type="button" class="buy-btn is-primary" @click="handleSubscribeCredit(pkg)">
+              {{ buyButtonText }}
+            </button>
+          </article>
+        </div>
+      </section>
+
       <!-- 各版本功能比较：扁平表格，无卡片外壳 -->
       <section class="compare-section" aria-labelledby="compare-heading">
         <h2 id="compare-heading" class="compare-title">各版本功能比较</h2>
@@ -183,7 +200,17 @@
                         v-for="q in row.byTier[tier.roleKey].quotas"
                         :key="q.key"
                         class="compare-quota__item"
-                      >{{ q.display }}</span>
+                        :class="{
+                          'is-text': getCompareQuotaType(q) === 'text',
+                          'is-boolean': getCompareQuotaType(q) === 'boolean',
+                        }"
+                      >
+                        <template v-if="getCompareQuotaType(q) === 'text'">
+                          <span v-if="q.name" class="compare-quota__label">{{ q.name }}</span>
+                          <span class="compare-quota__paragraph">{{ formatCompareQuotaText(q) }}</span>
+                        </template>
+                        <template v-else>{{ formatCompareQuotaText(q) }}</template>
+                      </span>
                     </div>
                     <span v-else class="compare-yes" aria-label="支持">
                       <el-icon :size="14"><Select /></el-icon>
@@ -224,6 +251,10 @@ import {
   formatPackagePrice,
   formatDiscountLabel,
 } from "@/utils/packagePrice";
+import {
+  getCompareQuotaType,
+  formatCompareQuotaText,
+} from "@/utils/featureCompareQuota";
 
 const router = useRouter();
 const route = useRoute();
@@ -268,6 +299,7 @@ const DURATION_SLOTS = [
 
 const selectedTier = ref("custom_base_user");
 const packages = ref([]);
+const creditPackages = ref([]);
 const compareRows = ref([]);
 const loading = ref(true);
 const compareLoading = ref(true);
@@ -443,6 +475,12 @@ const getPackageFeatures = (pkg) => {
 
 const formatPrice = (price) => formatPackagePrice(price);
 
+const formatCreditDuration = (pkg) => {
+  if (!pkg?.duration || !pkg?.durationUnit) return "永久有效";
+  const unitMap = { day: "天", month: "个月", year: "年" };
+  return `有效期 ${pkg.duration}${unitMap[pkg.durationUnit] || pkg.durationUnit}`;
+};
+
 const formatGiftQuota = (quota) => {
   if (quota === null || quota === undefined || quota === "") return "无限";
   const quotaNum = typeof quota === "string" ? parseFloat(quota) : Number(quota);
@@ -462,19 +500,23 @@ const handleTierChange = async (roleKey) => {
 const loadPackages = async () => {
   try {
     loading.value = true;
-    const response = await getAvailablePackages(
-      "paid",
-      undefined,
-      selectedTier.value,
-    );
+    const [response, creditResponse] = await Promise.all([
+      getAvailablePackages("paid", undefined, selectedTier.value),
+      getAvailablePackages("credit"),
+    ]);
     if (response.success && response.data) {
       packages.value = Array.isArray(response.data) ? response.data : [];
     } else {
       packages.value = [];
     }
+    creditPackages.value =
+      creditResponse?.success && Array.isArray(creditResponse.data)
+        ? creditResponse.data
+        : [];
   } catch (error) {
     console.error("加载套餐失败:", error);
     packages.value = [];
+    creditPackages.value = [];
     ElMessage.error("加载套餐信息失败，请稍后重试");
   } finally {
     loading.value = false;
@@ -512,6 +554,19 @@ const handleSubscribe = (pkg) => {
   const slot = resolveDurationSlot(pkg);
   const unit = DURATION_SLOTS.find((s) => s.key === slot)?.unitLabel || "期";
   checkoutPriceUnit.value = `/${unit}`;
+  checkoutPkg.value = pkg;
+  checkoutVisible.value = true;
+};
+
+const handleSubscribeCredit = (pkg) => {
+  if (!getToken()) {
+    router.push({
+      path: "/auth/login",
+      query: { redirect: route.fullPath },
+    });
+    return;
+  }
+  checkoutPriceUnit.value = "";
   checkoutPkg.value = pkg;
   checkoutVisible.value = true;
 };
@@ -957,6 +1012,47 @@ onMounted(() => {
   color: #111;
 }
 
+.credit-pack-section {
+  margin: 48px 0 24px;
+}
+
+.credit-pack-desc {
+  margin: 8px 0 20px;
+  color: var(--pricing-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.credit-pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.credit-pack-card {
+  padding: 20px 18px;
+  border: 1px solid var(--pricing-line);
+  background: var(--pricing-card);
+}
+
+.credit-pack-card h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.credit-pack-card p {
+  margin: 0 0 12px;
+  color: var(--pricing-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.credit-pack-price {
+  margin-bottom: 14px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
 .empty-packages {
   text-align: center;
   margin: -40px 0 48px;
@@ -1009,6 +1105,10 @@ onMounted(() => {
   text-align: center;
   border-bottom: 1px solid var(--pricing-line);
   font-size: 14px;
+  vertical-align: top;
+  max-width: 240px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .compare-table thead th {
@@ -1041,14 +1141,44 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
 }
 
 .compare-quota__item {
+  display: block;
+  max-width: 100%;
   font-size: 12px;
   font-weight: 650;
   color: rgba(28, 25, 23, 0.82);
   line-height: 1.35;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.compare-quota__item.is-text {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  font-weight: 500;
+}
+
+.compare-quota__label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pricing-muted);
+}
+
+.compare-quota__paragraph {
+  display: block;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 
 .compare-no {

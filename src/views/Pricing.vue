@@ -8,7 +8,7 @@
 
       <!-- 图一结构：会员计划 | 版本切换 | 采购咨询；侧栏胶囊样式参考图二 -->
       <div class="plan-toolbar">
-        <button type="button" class="toolbar-pill is-active" aria-current="page">
+        <button type="button" class="toolbar-pill is-plan is-active" aria-current="page">
           <span class="toolbar-pill__dot" aria-hidden="true" />
           <span>会员计划</span>
         </button>
@@ -28,10 +28,15 @@
           </button>
         </div>
 
-        <button type="button" class="toolbar-pill is-action" @click="handleProcurement">
-          <span>采购咨询</span>
-          <span class="toolbar-pill__chevron" aria-hidden="true">›</span>
-        </button>
+        <div class="toolbar-actions">
+          <button type="button" class="toolbar-pill is-credit" @click="openCreditMarket">
+            <span>积分超市</span>
+          </button>
+          <button type="button" class="toolbar-pill is-action" @click="handleProcurement">
+            <span>采购咨询</span>
+            <span class="toolbar-pill__chevron" aria-hidden="true">›</span>
+          </button>
+        </div>
       </div>
 
       <!-- 加载骨架：列式，无卡片 -->
@@ -142,23 +147,6 @@
         当前版本暂无可用套餐
       </div>
 
-      <section v-if="creditPackages.length" class="credit-pack-section" aria-labelledby="credit-pack-heading">
-        <h2 id="credit-pack-heading" class="compare-title">积分套餐</h2>
-        <p class="credit-pack-desc">会员积分不够用时可单独购买。需开通对应角色的付费或试用会员；仅补充积分，不改变会员身份。</p>
-        <div class="credit-pack-grid">
-          <article v-for="pkg in creditPackages" :key="pkg.id" class="credit-pack-card">
-            <h3>{{ pkg.displayName || pkg.name }}</h3>
-            <p>{{ pkg.description || `含 ${formatGiftQuota(pkg.quota)} 积分` }}</p>
-            <p v-if="pkg.clientRole?.name" class="credit-pack-role">适用于 {{ pkg.clientRole.name }}</p>
-            <p class="credit-pack-role">{{ formatCreditDuration(pkg) }}</p>
-            <div class="credit-pack-price">¥{{ formatPrice(pkg.finalPrice ?? pkg.price) }}</div>
-            <button type="button" class="buy-btn is-primary" @click="handleSubscribeCredit(pkg)">
-              {{ buyButtonText }}
-            </button>
-          </article>
-        </div>
-      </section>
-
       <!-- 各版本功能比较：扁平表格，无卡片外壳 -->
       <section class="compare-section" aria-labelledby="compare-heading">
         <h2 id="compare-heading" class="compare-title">各版本功能比较</h2>
@@ -234,11 +222,54 @@
       :price-unit="checkoutPriceUnit"
       @success="onCheckoutSuccess"
     />
+
+    <Teleport to="body">
+      <div
+        v-if="creditMarketVisible"
+        class="credit-market"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="credit-market-title"
+      >
+        <div class="credit-market__panel">
+          <header class="credit-market__header">
+            <div>
+              <h2 id="credit-market-title" class="credit-market__title">积分超市</h2>
+              <p class="credit-market__desc">
+                会员积分不够用时可单独购买。需开通对应角色的付费或试用会员；仅补充积分，不改变会员身份。
+              </p>
+            </div>
+            <button
+              type="button"
+              class="credit-market__close"
+              aria-label="关闭积分超市"
+              @click="closeCreditMarket"
+            >
+              关闭
+            </button>
+          </header>
+
+          <div v-if="creditPackages.length" class="credit-pack-grid">
+            <article v-for="pkg in creditPackages" :key="pkg.id" class="credit-pack-card">
+              <h3>{{ pkg.displayName || pkg.name }}</h3>
+              <p>{{ pkg.description || `含 ${formatGiftQuota(pkg.quota)} 积分` }}</p>
+              <p v-if="creditRoleNames(pkg)" class="credit-pack-role">适用于 {{ creditRoleNames(pkg) }}</p>
+              <p class="credit-pack-role">{{ formatCreditDuration(pkg) }}</p>
+              <div class="credit-pack-price">¥{{ formatPrice(pkg.finalPrice ?? pkg.price) }}</div>
+              <button type="button" class="buy-btn is-primary" @click="handleSubscribeCredit(pkg)">
+                {{ buyButtonText }}
+              </button>
+            </article>
+          </div>
+          <p v-else class="credit-market__empty">暂无上架的积分套餐</p>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import { Select, Loading } from "@element-plus/icons-vue";
@@ -306,6 +337,7 @@ const compareLoading = ref(true);
 const checkoutVisible = ref(false);
 const checkoutPkg = ref(null);
 const checkoutPriceUnit = ref("/月");
+const creditMarketVisible = ref(false);
 
 /** 客户端结论：套餐积分可用于的主要 AI 创作能力（展示标签） */
 const QUOTA_USAGE_TAGS = [
@@ -481,6 +513,13 @@ const formatCreditDuration = (pkg) => {
   return `有效期 ${pkg.duration}${unitMap[pkg.durationUnit] || pkg.durationUnit}`;
 };
 
+const creditRoleNames = (pkg) => {
+  if (Array.isArray(pkg?.clientRoles) && pkg.clientRoles.length) {
+    return pkg.clientRoles.map((role) => role?.name).filter(Boolean).join("、");
+  }
+  return pkg?.clientRole?.name || "";
+};
+
 const formatGiftQuota = (quota) => {
   if (quota === null || quota === undefined || quota === "") return "无限";
   const quotaNum = typeof quota === "string" ? parseFloat(quota) : Number(quota);
@@ -582,11 +621,35 @@ const handleProcurement = () => {
   router.push("/dashboard/account/contact");
 };
 
+const openCreditMarket = () => {
+  creditMarketVisible.value = true;
+};
+
+const closeCreditMarket = () => {
+  creditMarketVisible.value = false;
+};
+
+const onCreditMarketKeydown = (event) => {
+  if (event.key === "Escape" && creditMarketVisible.value && !checkoutVisible.value) {
+    closeCreditMarket();
+  }
+};
+
 const onCheckoutSuccess = () => {};
+
+watch(creditMarketVisible, (visible) => {
+  document.body.style.overflow = visible ? "hidden" : "";
+});
 
 onMounted(() => {
   loadPackages();
   loadCompareData();
+  window.addEventListener("keydown", onCreditMarketKeydown);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("keydown", onCreditMarketKeydown);
+  document.body.style.overflow = "";
 });
 </script>
 
@@ -691,6 +754,23 @@ onMounted(() => {
   border-color: rgba(17, 17, 17, 0.22);
   color: var(--pricing-accent);
   background: rgba(17, 17, 17, 0.08);
+}
+
+.toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.toolbar-pill.is-credit {
+  background: rgba(28, 25, 23, 0.88);
+  color: #faf7f2;
+}
+
+.toolbar-pill.is-credit:hover {
+  background: #1c1917;
+  color: #fffdf9;
 }
 
 .toolbar-pill__dot {
@@ -1012,15 +1092,77 @@ onMounted(() => {
   color: #111;
 }
 
-.credit-pack-section {
-  margin: 48px 0 24px;
+.credit-market {
+  --pricing-ink: #1c1917;
+  --pricing-muted: rgba(28, 25, 23, 0.58);
+  --pricing-line: rgba(28, 25, 23, 0.1);
+  --pricing-card: rgba(255, 253, 249, 0.88);
+  --pricing-accent: #111111;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1800;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(17, 17, 17, 0.06), transparent 46%),
+    linear-gradient(180deg, #f7f7f4 0%, #f2f1ed 48%, #f7f7f4 100%);
+  color: var(--pricing-ink);
 }
 
-.credit-pack-desc {
-  margin: 8px 0 20px;
-  color: var(--pricing-muted);
+.credit-market__panel {
+  max-width: 1180px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 40px 28px 72px;
+}
+
+.credit-market__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.credit-market__title {
+  margin: 0 0 8px;
+  font-family: "Space Grotesk", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: clamp(26px, 3.4vw, 36px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.credit-market__desc {
+  margin: 0;
+  max-width: 640px;
+  color: rgba(28, 25, 23, 0.58);
   font-size: 14px;
   line-height: 1.6;
+}
+
+.credit-market__close {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(28, 25, 23, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.92);
+  color: #1c1917;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.credit-market__close:hover {
+  background: #fffdf9;
+}
+
+.credit-market__empty {
+  margin: 48px 0 0;
+  text-align: center;
+  color: rgba(28, 25, 23, 0.58);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .credit-pack-grid {
@@ -1308,13 +1450,25 @@ onMounted(() => {
   }
 
   .plan-toolbar {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
     margin-bottom: 28px;
   }
 
   /* 移动端隐藏：会员计划 / 采购咨询 */
-  .toolbar-pill {
+  .toolbar-pill.is-plan,
+  .toolbar-pill.is-action {
     display: none;
+  }
+
+  .toolbar-actions {
+    width: 100%;
+  }
+
+  .toolbar-pill.is-credit {
+    width: 100%;
   }
 
   .tier-switch {
@@ -1322,6 +1476,14 @@ onMounted(() => {
     justify-self: stretch;
     padding: 3px;
     background: rgba(28, 25, 23, 0.07);
+  }
+
+  .credit-market__panel {
+    padding: 28px 16px 56px;
+  }
+
+  .credit-market__header {
+    flex-direction: column;
   }
 
   .tier-btn {

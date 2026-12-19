@@ -200,7 +200,7 @@
           <article v-for="pkg in creditPackages" :key="pkg.id" class="credit-pack-card">
             <h3>{{ pkg.displayName || pkg.name }}</h3>
             <p>{{ pkg.description || `含 ${formatGiftQuota(pkg.quota)} 积分` }}</p>
-            <p v-if="pkg.clientRole?.name">适用于 {{ pkg.clientRole.name }}</p>
+            <p v-if="creditRoleNames(pkg)">适用于 {{ creditRoleNames(pkg) }}</p>
             <p>{{ formatCreditDuration(pkg) }}</p>
             <div class="credit-pack-price">¥{{ formatPrice(pkg.finalPrice ?? pkg.price) }}</div>
             <button type="button" class="buy-btn is-primary" @click="handleSelectCredit(pkg)">立即购买</button>
@@ -537,6 +537,13 @@ const formatCreditDuration = (pkg) => {
   return `有效期 ${pkg.duration}${unitMap[pkg.durationUnit] || pkg.durationUnit}`
 }
 
+const creditRoleNames = (pkg) => {
+  if (Array.isArray(pkg?.clientRoles) && pkg.clientRoles.length) {
+    return pkg.clientRoles.map((role) => role?.name).filter(Boolean).join('、')
+  }
+  return pkg?.clientRole?.name || ''
+}
+
 const formatGiftQuota = (quota) => {
   if (quota === null || quota === undefined || quota === '') return '无限'
   const quotaNum = typeof quota === 'string' ? parseFloat(quota) : Number(quota)
@@ -585,8 +592,10 @@ const loadPackages = async () => {
     const creditList =
       creditResponse?.success && Array.isArray(creditResponse.data) ? creditResponse.data : []
     creditPackages.value = creditList.filter((pkg) => {
-      const roleId = pkg.clientRoleId || pkg.clientRole?.id
-      return roleId && roleIds.has(String(roleId))
+      const ids = Array.isArray(pkg.clientRoleIds) && pkg.clientRoleIds.length
+        ? pkg.clientRoleIds
+        : [pkg.clientRoleId || pkg.clientRole?.id]
+      return ids.some((roleId) => roleId && roleIds.has(String(roleId)))
     })
   } catch (error) {
     console.error('加载会员计划失败:', error)

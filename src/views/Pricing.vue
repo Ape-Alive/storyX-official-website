@@ -163,6 +163,14 @@
 
         <div v-else class="compare-table-wrap">
           <table class="compare-table">
+            <colgroup>
+              <col class="compare-col-feature" />
+              <col
+                v-for="tier in compareTiers"
+                :key="tier.roleKey"
+                class="compare-col-tier"
+              />
+            </colgroup>
             <thead>
               <tr>
                 <th scope="col" class="compare-feature-col">功能</th>
@@ -1250,7 +1258,16 @@ onUnmounted(() => {
 .compare-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   min-width: 680px;
+}
+
+.compare-col-feature {
+  width: 28%;
+}
+
+.compare-col-tier {
+  width: 18%;
 }
 
 .compare-table th,
@@ -1260,7 +1277,6 @@ onUnmounted(() => {
   border-bottom: 1px solid var(--pricing-line);
   font-size: 14px;
   vertical-align: top;
-  max-width: 240px;
   word-break: break-word;
   overflow-wrap: anywhere;
 }

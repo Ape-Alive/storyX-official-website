@@ -506,7 +506,7 @@ const pickBestForSlot = (list) => {
 
 const durationCards = computed(() => {
   const enriched = packages.value
-    .filter((pkg) => pkg.showOnWebsite !== false)
+    .filter((pkg) => pkg.showOnWebsite !== false && pkg.isGift !== true)
     .map((pkg) => enrichPackage(pkg))
 
   const grouped = {
@@ -606,6 +606,7 @@ const loadPackages = async () => {
     const creditList =
       creditResponse?.success && Array.isArray(creditResponse.data) ? creditResponse.data : []
     creditPackages.value = creditList.filter((pkg) => {
+      if (pkg.showOnWebsite === false || pkg.isGift === true) return false
       const ids = Array.isArray(pkg.clientRoleIds) && pkg.clientRoleIds.length
         ? pkg.clientRoleIds
         : [pkg.clientRoleId || pkg.clientRole?.id]

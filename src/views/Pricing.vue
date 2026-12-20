@@ -460,7 +460,7 @@ const pickBestForSlot = (list) => {
 
 const durationCards = computed(() => {
   const enriched = packages.value
-    .filter((pkg) => pkg.showOnWebsite !== false)
+    .filter((pkg) => pkg.showOnWebsite !== false && pkg.isGift !== true)
     .map((pkg) => enrichPackage(pkg));
 
   const grouped = {
@@ -570,7 +570,7 @@ const loadPackages = async () => {
     }
     creditPackages.value =
       creditResponse?.success && Array.isArray(creditResponse.data)
-        ? creditResponse.data
+        ? creditResponse.data.filter((pkg) => pkg.showOnWebsite !== false && pkg.isGift !== true)
         : [];
   } catch (error) {
     console.error("加载套餐失败:", error);

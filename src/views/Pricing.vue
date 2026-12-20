@@ -167,7 +167,7 @@
               <tr>
                 <th scope="col" class="compare-feature-col">功能</th>
                 <th
-                  v-for="tier in tiers"
+                  v-for="tier in compareTiers"
                   :key="tier.roleKey"
                   scope="col"
                   :class="{ 'is-current': selectedTier === tier.roleKey }"
@@ -180,7 +180,7 @@
               <tr v-for="row in compareRows" :key="row.featureKey || row.name">
                 <th scope="row">{{ row.name }}</th>
                 <td
-                  v-for="tier in tiers"
+                  v-for="tier in compareTiers"
                   :key="tier.roleKey"
                   :class="{ 'is-current': selectedTier === tier.roleKey }"
                 >
@@ -213,7 +213,7 @@
                 </td>
               </tr>
               <tr v-if="!compareRows.length">
-                <td colspan="4" class="compare-empty">暂无对比数据，请稍后再试</td>
+                <td :colspan="compareTiers.length + 1" class="compare-empty">暂无对比数据，请稍后再试</td>
               </tr>
             </tbody>
           </table>
@@ -304,6 +304,12 @@ const tiers = [
   { label: "基础版", roleKey: "custom_base_user" },
   { label: "高级版", roleKey: "custom_pro_user" },
   { label: "至尊版", roleKey: "custom_super_user" },
+];
+
+/** 功能对比列：免费版本对应注册默认角色 basic_user */
+const compareTiers = [
+  { label: "免费版本", roleKey: "basic_user" },
+  ...tiers,
 ];
 
 const DURATION_SLOTS = [
@@ -571,7 +577,7 @@ const loadPackages = async () => {
 const loadCompareData = async () => {
   try {
     compareLoading.value = true;
-    const response = await getFeatureCompare(tiers.map((t) => t.roleKey));
+    const response = await getFeatureCompare(compareTiers.map((t) => t.roleKey));
     if (response.success && response.data?.rows) {
       compareRows.value = Array.isArray(response.data.rows)
         ? response.data.rows
@@ -1244,7 +1250,7 @@ onUnmounted(() => {
 .compare-table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 560px;
+  min-width: 680px;
 }
 
 .compare-table th,
@@ -1606,7 +1612,7 @@ onUnmounted(() => {
   }
 
   .compare-table {
-    min-width: 520px;
+    min-width: 640px;
   }
 }
 </style>

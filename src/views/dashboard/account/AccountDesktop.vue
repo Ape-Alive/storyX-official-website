@@ -18,6 +18,39 @@
       </div>
     </section>
 
+    <div class="account-stats">
+      <button type="button" class="account-stat" @click="scrollTo('packages')">
+        <span class="account-stat__icon">
+          <el-icon :size="18"><Box /></el-icon>
+        </span>
+        <span class="account-stat__body">
+          <span class="account-stat__label">我的套餐</span>
+          <span class="account-stat__value">
+            {{ currentPackageSummary }}
+            <span class="account-stat__chevron" aria-hidden="true">›</span>
+          </span>
+        </span>
+      </button>
+      <div class="account-stat">
+        <span class="account-stat__icon">
+          <el-icon :size="18"><Coin /></el-icon>
+        </span>
+        <span class="account-stat__body">
+          <span class="account-stat__label">剩余积分</span>
+          <span class="account-stat__value account-stat__value--lg">{{ remainingQuotaText }}</span>
+        </span>
+      </div>
+      <button type="button" class="account-stat" @click="goUsage">
+        <span class="account-stat__icon">
+          <el-icon :size="18"><TrendCharts /></el-icon>
+        </span>
+        <span class="account-stat__body">
+          <span class="account-stat__label">历史使用积分</span>
+          <span class="account-stat__value account-stat__value--lg">{{ usedQuotaText }}</span>
+        </span>
+      </button>
+    </div>
+
     <div class="account-grid">
       <!-- 左栏 -->
       <div class="account-col account-col--side">
@@ -149,43 +182,6 @@
           </div>
           </div>
         </section>
-
-        <section id="orders" class="card orders-card">
-          <div class="card-head">
-            <div class="card-head__title">
-              <el-icon :size="18"><Tickets /></el-icon>
-              <span>财务订单</span>
-            </div>
-          </div>
-
-          <div class="card-scroll">
-            <div v-if="ordersLoading" class="card-loading">加载中…</div>
-            <div v-else-if="previewOrders.length === 0" class="card-empty">暂无订单记录</div>
-            <div v-else class="order-list">
-              <div v-for="order in previewOrders" :key="order.id" class="order-row">
-                <div class="order-row__icon">
-                  <el-icon :size="18"><Clock /></el-icon>
-                </div>
-                <div class="order-row__main">
-                  <div class="order-row__title">{{ order.title }}</div>
-                  <div class="order-row__meta">{{ order.meta }}</div>
-                </div>
-                <div class="order-row__right">
-                  <div class="order-row__amount">¥{{ order.amount }}</div>
-                  <span :class="['status-pill', `is-${order.status}`]">{{ order.statusLabel }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <button
-            v-if="ordersTotal > previewOrders.length"
-            type="button"
-            class="card-link"
-            @click="openOrdersDialog"
-          >
-            更多订单
-          </button>
-        </section>
       </div>
 
       <!-- 右栏 -->
@@ -277,6 +273,43 @@
         </section>
       </div>
     </div>
+
+    <section id="orders" class="card orders-card">
+      <div class="card-head">
+        <div class="card-head__title">
+          <el-icon :size="18"><Tickets /></el-icon>
+          <span>财务订单</span>
+        </div>
+      </div>
+
+      <div class="card-scroll">
+        <div v-if="ordersLoading" class="card-loading">加载中…</div>
+        <div v-else-if="previewOrders.length === 0" class="card-empty">暂无订单记录</div>
+        <div v-else class="order-list">
+          <div v-for="order in previewOrders" :key="order.id" class="order-row">
+            <div class="order-row__icon">
+              <el-icon :size="18"><Clock /></el-icon>
+            </div>
+            <div class="order-row__main">
+              <div class="order-row__title">{{ order.title }}</div>
+              <div class="order-row__meta">{{ order.meta }}</div>
+            </div>
+            <div class="order-row__right">
+              <div class="order-row__amount">¥{{ order.amount }}</div>
+              <span :class="['status-pill', `is-${order.status}`]">{{ order.statusLabel }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button
+        v-if="ordersTotal > previewOrders.length"
+        type="button"
+        class="card-link"
+        @click="openOrdersDialog"
+      >
+        更多订单
+      </button>
+    </section>
 
     <el-dialog
       v-model="packagesDialog.visible"
@@ -374,6 +407,8 @@ import {
   Box,
   Headset,
   Message,
+  Coin,
+  TrendCharts,
 } from '@element-plus/icons-vue'
 import { getUserInfo } from '@/utils/storage'
 import { useDevice } from '@/utils/device'
@@ -381,8 +416,10 @@ import { useDashboardPageBoot } from '@/composables/useDashboardPageBoot'
 import { getMyPackages } from '@/api/pricing'
 import { getMyOrders } from '@/api/order'
 import { getMyInvite } from '@/api/invite'
+import { getDashboardStats } from '@/api/usage'
 import { submitFeedback } from '@/api/feedback'
 import { formatQuota, isUnlimitedQuota } from '@/composables/useMyActivePackages'
+import { formatDashboardNumber } from '@/config/dashboardStats'
 
 const route = useRoute()
 const router = useRouter()
@@ -416,6 +453,23 @@ const packagesLoading = ref(false)
 const packagesTotal = ref(0)
 const previewPackages = computed(() => packages.value.slice(0, PACKAGE_PREVIEW_LIMIT))
 const hasActivePackage = computed(() => packages.value.some((p) => p.statusKey === 'active'))
+const currentPackageSummary = computed(() => {
+  const active = packages.value.find((p) => p.statusKey === 'active')
+  if (!active) return '未开通'
+  return `${active.name} · ${active.statusLabel}`
+})
+const remainingQuotaText = computed(() => {
+  const active = packages.value.filter((p) => p.statusKey === 'active')
+  if (!active.length) return '—'
+  if (active.some((p) => p.unlimited)) return '无限'
+  const sum = active.reduce((acc, p) => acc + (Number(p.remaining) || 0), 0)
+  return formatQuota(sum)
+})
+const usedQuotaText = computed(() => {
+  if (dashboardStats.value == null) return '—'
+  return formatDashboardNumber(dashboardStats.value.totalConsumedPoints ?? 0)
+})
+const dashboardStats = ref(null)
 
 const orders = ref([])
 const ordersLoading = ref(false)
@@ -524,6 +578,8 @@ const transformPackage = (item) => {
     statusKey,
     statusLabel: STATUS_LABEL[statusKey] || statusKey,
     unavailableReason: item.unavailableReason || '',
+    unlimited,
+    remaining,
     quotaText: unlimited ? '无限积分' : `剩余 ${formatQuota(remaining)}`,
     metaLine: start ? `有效期 ${start} ~ ${end}` : `有效期至 ${end}`,
   }
@@ -672,7 +728,18 @@ const refreshInvite = async () => {
   }
 }
 
+const loadDashboardStats = async () => {
+  try {
+    const response = await getDashboardStats()
+    dashboardStats.value = response?.success ? response.data || {} : {}
+  } catch (error) {
+    console.error(error)
+    dashboardStats.value = {}
+  }
+}
+
 const goPlans = () => router.push('/dashboard/plans')
+const goUsage = () => router.push('/dashboard/usage')
 
 const scrollTo = (id) => {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -752,7 +819,7 @@ onMounted(() => {
   if (stored.email) form.email = stored.email
 
   runPageBoot(() =>
-    Promise.allSettled([loadPackages(), loadOrders(), loadInvite()]),
+    Promise.allSettled([loadPackages(), loadOrders(), loadInvite(), loadDashboardStats()]),
   ).then(() => scrollToHash())
 })
 
@@ -804,7 +871,86 @@ watch(() => route.hash, scrollToHash)
 }
 
 .orders-card {
+  display: flex;
+  flex-direction: column;
   max-height: 420px;
+  margin-top: 16px;
+  overflow: hidden;
+}
+
+.account-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+.account-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+
+button.account-stat {
+  cursor: pointer;
+}
+
+.account-stat__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.account-stat__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.account-stat__label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.account-stat__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.account-stat__value--lg {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.account-stat__chevron {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
 }
 
 .packages-card {
@@ -1438,6 +1584,10 @@ watch(() => route.hash, scrollToHash)
 
 @media (max-width: 960px) {
   .account-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .account-stats {
     grid-template-columns: 1fr;
   }
 

@@ -4,7 +4,7 @@ export const footerBrand = {
   name: '绘火AI',
   company: '杭州慧火传媒科技有限责任公司',
   tagline: 'AI 影视创作工作台',
-  email: 'vip@huihuo.ai',
+  email: 'huihuo@huihuomedia.cn',
 }
 
 /** 网站 ICP 备案号；为空时仅展示公司名与版权 */
@@ -33,7 +33,7 @@ export const footerColumns = [
   {
     title: '帮助中心',
     links: [
-      { label: '联系支持', href: 'mailto:vip@huihuo.ai' },
+      { label: '联系支持', href: 'mailto:huihuo@huihuomedia.cn' },
       { label: '控制台', to: '/dashboard/usage' },
     ],
   },

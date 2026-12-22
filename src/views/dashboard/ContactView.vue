@@ -12,7 +12,7 @@
             <div class="mobile-info-icon">
               <van-icon name="envelop-o" size="18" />
             </div>
-            <a class="mobile-info-text" href="mailto:vip@huihuo.ai">vip@huihuo.ai</a>
+            <a class="mobile-info-text" href="mailto:huihuo@huihuomedia.cn">huihuo@huihuomedia.cn</a>
           </div>
         </div>
         <div class="mobile-support-footer">服务可用率：99.9% / SLA 已激活</div>
@@ -80,7 +80,7 @@
             <div class="info-icon">
               <el-icon :size="20"><Message /></el-icon>
             </div>
-            <span class="info-text">vip@huihuo.ai</span>
+            <span class="info-text">huihuo@huihuomedia.cn</span>
           </div>
         </div>
         <div class="contact-footer">

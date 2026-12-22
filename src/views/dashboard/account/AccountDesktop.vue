@@ -240,9 +240,9 @@
             <p class="support-card__desc">
               如果您在制片过程中遇到技术难题或需要定制化的企业解决方案，请随时联系我们的专家团队。
             </p>
-            <a class="support-card__email" href="mailto:vip@huihuo.ai">
+            <a class="support-card__email" href="mailto:huihuo@huihuomedia.cn">
               <el-icon :size="16"><Message /></el-icon>
-              vip@huihuo.ai
+              huihuo@huihuomedia.cn
             </a>
             <div class="support-card__sla">服务可用率 99.9% / SLA 已激活</div>
           </div>

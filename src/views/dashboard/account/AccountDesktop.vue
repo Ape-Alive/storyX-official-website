@@ -445,7 +445,7 @@ const maskedUserId = computed(() => {
 })
 const userIdRevealed = ref(false)
 
-const PACKAGE_PREVIEW_LIMIT = 3
+const PACKAGE_PREVIEW_LIMIT = 2
 const ORDER_PREVIEW_LIMIT = 3
 
 const packages = ref([])
@@ -867,7 +867,7 @@ watch(() => route.hash, scrollToHash)
 }
 
 .invite-panel {
-  max-height: 520px;
+  max-height: none;
 }
 
 .orders-card {
@@ -1087,7 +1087,7 @@ button.account-stat {
   display: grid;
   grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.4fr);
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .account-col {
@@ -1095,6 +1095,16 @@ button.account-stat {
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+}
+
+.account-col--side {
+  position: relative;
+  min-height: 0;
+}
+
+.account-col--side .invite-panel {
+  position: absolute;
+  inset: 0;
 }
 
 .invite-badge {
@@ -1585,6 +1595,15 @@ button.account-stat {
 @media (max-width: 960px) {
   .account-grid {
     grid-template-columns: 1fr;
+  }
+
+  .account-col--side {
+    position: static;
+  }
+
+  .account-col--side .invite-panel {
+    position: static;
+    max-height: 520px;
   }
 
   .account-stats {

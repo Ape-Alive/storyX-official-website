@@ -18,7 +18,6 @@
             <button type="button" class="hub-copy" @click="copyUserId">复制</button>
           </div>
         </div>
-        <router-link class="hub-edit" to="/dashboard/account/profile">编辑资料</router-link>
       </section>
 
       <div class="hub-stats">
@@ -257,19 +256,6 @@ watch(isHub, (hub) => {
   font-weight: 650;
   color: var(--surface-ink);
   cursor: pointer;
-}
-
-.hub-edit {
-  flex-shrink: 0;
-  padding: 8px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--surface-line);
-  background: var(--surface-card);
-  color: var(--surface-ink);
-  font-size: 12px;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
 }
 
 .hub-stats {

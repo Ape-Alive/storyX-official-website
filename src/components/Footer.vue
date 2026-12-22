@@ -39,6 +39,29 @@
             {{ brand.email }}
           </a>
           <a
+            v-if="gongan.number"
+            class="site-footer__quiet site-footer__gongan"
+            :href="gongan.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg class="site-footer__gongan-icon" viewBox="0 0 20 22" aria-hidden="true">
+              <path
+                d="M10 1.2 2.4 4.1v5.4c0 4.7 3.1 8.9 7.6 10.3 4.5-1.4 7.6-5.6 7.6-10.3V4.1L10 1.2Z"
+                fill="#d4a017"
+              />
+              <path
+                d="M10 3.1 4.1 5.3v4.1c0 3.5 2.3 6.7 5.9 7.8 3.6-1.1 5.9-4.3 5.9-7.8V5.3L10 3.1Z"
+                fill="#c0392b"
+              />
+              <path
+                d="M10 6.2 8.7 8.8H6.1l2.1 1.6-.8 2.6L10 11.5l2.6 1.5-.8-2.6 2.1-1.6h-2.6L10 6.2Z"
+                fill="#f4d27a"
+              />
+            </svg>
+            {{ gongan.number }}
+          </a>
+          <a
             v-if="icp.number"
             class="site-footer__quiet"
             :href="icp.url"
@@ -55,7 +78,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { footerBrand, footerColumns, footerIcp } from '@/config/footer'
+import { footerBrand, footerColumns, footerGongan, footerIcp } from '@/config/footer'
 
 defineProps({
   compact: { type: Boolean, default: false },
@@ -63,6 +86,7 @@ defineProps({
 
 const brand = footerBrand
 const icp = footerIcp
+const gongan = footerGongan
 const year = new Date().getFullYear()
 
 /** 压成一行：产品入口 + 帮助/关于各取关键项，避免三列说明书感 */
@@ -202,6 +226,20 @@ const flatLinks = computed(() => {
 
 .site-footer__quiet:hover {
   color: var(--ink);
+}
+
+.site-footer__gongan {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.site-footer__gongan-icon {
+  width: 14px;
+  height: 16px;
+  flex-shrink: 0;
+  display: block;
 }
 
 @media (max-width: 900px) {

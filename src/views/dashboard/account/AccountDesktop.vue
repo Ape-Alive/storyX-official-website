@@ -46,6 +46,7 @@
             </button>
           </div>
 
+          <div class="card-scroll">
           <div v-if="inviteLoading" class="card-loading">正在加载邀请信息…</div>
           <div v-else-if="inviteError && !invite" class="alert alert--warn">{{ inviteError }}</div>
           <div v-else-if="invite" class="invite-body">
@@ -146,6 +147,7 @@
               </div>
             </div>
           </div>
+          </div>
         </section>
 
         <section id="orders" class="card orders-card">
@@ -156,30 +158,32 @@
             </div>
           </div>
 
-          <div v-if="ordersLoading" class="card-loading">加载中…</div>
-          <div v-else-if="previewOrders.length === 0" class="card-empty">暂无订单记录</div>
-          <div v-else class="order-list">
-            <div v-for="order in previewOrders" :key="order.id" class="order-row">
-              <div class="order-row__icon">
-                <el-icon :size="18"><Clock /></el-icon>
-              </div>
-              <div class="order-row__main">
-                <div class="order-row__title">{{ order.title }}</div>
-                <div class="order-row__meta">{{ order.meta }}</div>
-              </div>
-              <div class="order-row__right">
-                <div class="order-row__amount">¥{{ order.amount }}</div>
-                <span :class="['status-pill', `is-${order.status}`]">{{ order.statusLabel }}</span>
+          <div class="card-scroll">
+            <div v-if="ordersLoading" class="card-loading">加载中…</div>
+            <div v-else-if="previewOrders.length === 0" class="card-empty">暂无订单记录</div>
+            <div v-else class="order-list">
+              <div v-for="order in previewOrders" :key="order.id" class="order-row">
+                <div class="order-row__icon">
+                  <el-icon :size="18"><Clock /></el-icon>
+                </div>
+                <div class="order-row__main">
+                  <div class="order-row__title">{{ order.title }}</div>
+                  <div class="order-row__meta">{{ order.meta }}</div>
+                </div>
+                <div class="order-row__right">
+                  <div class="order-row__amount">¥{{ order.amount }}</div>
+                  <span :class="['status-pill', `is-${order.status}`]">{{ order.statusLabel }}</span>
+                </div>
               </div>
             </div>
           </div>
           <button
-            v-if="ordersTotal > previewOrders.length || showAllOrders"
+            v-if="ordersTotal > previewOrders.length"
             type="button"
             class="card-link"
-            @click="toggleAllOrders"
+            @click="openOrdersDialog"
           >
-            {{ showAllOrders ? '收起订单' : '查看全部订单' }}
+            更多订单
           </button>
         </section>
       </div>
@@ -195,30 +199,40 @@
             <button type="button" class="btn-primary" @click="goPlans">去续费 / 购买</button>
           </div>
 
-          <div v-if="packagesLoading" class="card-loading">加载中…</div>
-          <div v-else-if="packages.length === 0" class="card-empty">
-            暂无已购套餐
-            <button type="button" class="card-link" @click="goPlans">去购买会员计划</button>
-          </div>
-          <div v-else class="pkg-list">
-            <div v-for="pkg in packages" :key="pkg.id" class="pkg-row">
-              <div class="pkg-row__icon">
-                <el-icon :size="18"><Clock /></el-icon>
-              </div>
-              <div class="pkg-row__main">
-                <div class="pkg-row__title-row">
-                  <span class="pkg-row__name">{{ pkg.name }}</span>
-                  <span :class="['status-pill', `is-${pkg.statusKey}`]">{{ pkg.statusLabel }}</span>
+          <div class="card-scroll">
+            <div v-if="packagesLoading" class="card-loading">加载中…</div>
+            <div v-else-if="packages.length === 0" class="card-empty">
+              暂无已购套餐
+              <button type="button" class="card-link" @click="goPlans">去购买会员计划</button>
+            </div>
+            <div v-else class="pkg-list">
+              <div v-for="pkg in previewPackages" :key="pkg.id" class="pkg-row">
+                <div class="pkg-row__icon">
+                  <el-icon :size="18"><Clock /></el-icon>
                 </div>
-                <div class="pkg-row__meta">{{ pkg.metaLine }}</div>
-                <div v-if="pkg.unavailableReason" class="pkg-row__reason">{{ pkg.unavailableReason }}</div>
-              </div>
-              <div class="pkg-row__quota">
-                <div class="pkg-row__quota-label">积分</div>
-                <div class="pkg-row__quota-value">{{ pkg.quotaText }}</div>
+                <div class="pkg-row__main">
+                  <div class="pkg-row__title-row">
+                    <span class="pkg-row__name">{{ pkg.name }}</span>
+                    <span :class="['status-pill', `is-${pkg.statusKey}`]">{{ pkg.statusLabel }}</span>
+                  </div>
+                  <div class="pkg-row__meta">{{ pkg.metaLine }}</div>
+                  <div v-if="pkg.unavailableReason" class="pkg-row__reason">{{ pkg.unavailableReason }}</div>
+                </div>
+                <div class="pkg-row__quota">
+                  <div class="pkg-row__quota-label">积分</div>
+                  <div class="pkg-row__quota-value">{{ pkg.quotaText }}</div>
+                </div>
               </div>
             </div>
           </div>
+          <button
+            v-if="packagesTotal > previewPackages.length"
+            type="button"
+            class="card-link"
+            @click="openPackagesDialog"
+          >
+            更多套餐
+          </button>
         </section>
 
         <section id="contact" class="card support-card">
@@ -263,6 +277,88 @@
         </section>
       </div>
     </div>
+
+    <el-dialog
+      v-model="packagesDialog.visible"
+      title="我的套餐"
+      width="640px"
+      align-center
+      destroy-on-close
+      class="account-list-dialog"
+    >
+      <div v-loading="packagesDialog.loading" class="account-dialog-body">
+        <div v-if="!packagesDialog.loading && packagesDialog.list.length === 0" class="card-empty">
+          暂无已购套餐
+        </div>
+        <div v-else class="pkg-list">
+          <div v-for="pkg in packagesDialog.list" :key="pkg.id" class="pkg-row">
+            <div class="pkg-row__icon">
+              <el-icon :size="18"><Clock /></el-icon>
+            </div>
+            <div class="pkg-row__main">
+              <div class="pkg-row__title-row">
+                <span class="pkg-row__name">{{ pkg.name }}</span>
+                <span :class="['status-pill', `is-${pkg.statusKey}`]">{{ pkg.statusLabel }}</span>
+              </div>
+              <div class="pkg-row__meta">{{ pkg.metaLine }}</div>
+              <div v-if="pkg.unavailableReason" class="pkg-row__reason">{{ pkg.unavailableReason }}</div>
+            </div>
+            <div class="pkg-row__quota">
+              <div class="pkg-row__quota-label">积分</div>
+              <div class="pkg-row__quota-value">{{ pkg.quotaText }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div v-if="packagesDialog.total > packagesDialog.pageSize" class="account-dialog-pager">
+        <el-pagination
+          v-model:current-page="packagesDialog.page"
+          :page-size="packagesDialog.pageSize"
+          :total="packagesDialog.total"
+          layout="prev, pager, next"
+          @current-change="loadPackagesDialog"
+        />
+      </div>
+    </el-dialog>
+
+    <el-dialog
+      v-model="ordersDialog.visible"
+      title="财务订单"
+      width="640px"
+      align-center
+      destroy-on-close
+      class="account-list-dialog"
+    >
+      <div v-loading="ordersDialog.loading" class="account-dialog-body">
+        <div v-if="!ordersDialog.loading && ordersDialog.list.length === 0" class="card-empty">
+          暂无订单记录
+        </div>
+        <div v-else class="order-list">
+          <div v-for="order in ordersDialog.list" :key="order.id" class="order-row">
+            <div class="order-row__icon">
+              <el-icon :size="18"><Clock /></el-icon>
+            </div>
+            <div class="order-row__main">
+              <div class="order-row__title">{{ order.title }}</div>
+              <div class="order-row__meta">{{ order.meta }}</div>
+            </div>
+            <div class="order-row__right">
+              <div class="order-row__amount">¥{{ order.amount }}</div>
+              <span :class="['status-pill', `is-${order.status}`]">{{ order.statusLabel }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div v-if="ordersDialog.total > ordersDialog.pageSize" class="account-dialog-pager">
+        <el-pagination
+          v-model:current-page="ordersDialog.page"
+          :page-size="ordersDialog.pageSize"
+          :total="ordersDialog.total"
+          layout="prev, pager, next"
+          @current-change="loadOrdersDialog"
+        />
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -312,17 +408,37 @@ const maskedUserId = computed(() => {
 })
 const userIdRevealed = ref(false)
 
+const PACKAGE_PREVIEW_LIMIT = 3
+const ORDER_PREVIEW_LIMIT = 3
+
 const packages = ref([])
 const packagesLoading = ref(false)
+const packagesTotal = ref(0)
+const previewPackages = computed(() => packages.value.slice(0, PACKAGE_PREVIEW_LIMIT))
 const hasActivePackage = computed(() => packages.value.some((p) => p.statusKey === 'active'))
 
 const orders = ref([])
 const ordersLoading = ref(false)
 const ordersTotal = ref(0)
-const showAllOrders = ref(false)
-const previewOrders = computed(() =>
-  showAllOrders.value ? orders.value : orders.value.slice(0, 3),
-)
+const previewOrders = computed(() => orders.value.slice(0, ORDER_PREVIEW_LIMIT))
+
+const packagesDialog = reactive({
+  visible: false,
+  loading: false,
+  list: [],
+  page: 1,
+  pageSize: 8,
+  total: 0,
+})
+
+const ordersDialog = reactive({
+  visible: false,
+  loading: false,
+  list: [],
+  page: 1,
+  pageSize: 8,
+  total: 0,
+})
 
 const invite = ref(null)
 const inviteLoading = ref(false)
@@ -430,9 +546,11 @@ const loadPackages = async () => {
       response.success && Array.isArray(response.data)
         ? response.data.map(transformPackage)
         : []
+    packagesTotal.value = response.pagination?.total ?? packages.value.length
   } catch (error) {
     console.error(error)
     packages.value = []
+    packagesTotal.value = 0
   } finally {
     packagesLoading.value = false
   }
@@ -441,7 +559,7 @@ const loadPackages = async () => {
 const loadOrders = async () => {
   ordersLoading.value = true
   try {
-    const response = await getMyOrders({ page: 1, pageSize: showAllOrders.value ? 50 : 10 })
+    const response = await getMyOrders({ page: 1, pageSize: 10 })
     if (response.success) {
       const list = Array.isArray(response.data) ? response.data : []
       orders.value = list.map(transformOrder)
@@ -453,9 +571,70 @@ const loadOrders = async () => {
   } catch (error) {
     console.error(error)
     orders.value = []
+    ordersTotal.value = 0
   } finally {
     ordersLoading.value = false
   }
+}
+
+const loadPackagesDialog = async (page = packagesDialog.page) => {
+  packagesDialog.page = page
+  packagesDialog.loading = true
+  try {
+    const response = await getMyPackages({
+      activeOnly: false,
+      page: packagesDialog.page,
+      pageSize: packagesDialog.pageSize,
+    })
+    packagesDialog.list =
+      response.success && Array.isArray(response.data)
+        ? response.data.map(transformPackage)
+        : []
+    packagesDialog.total = response.pagination?.total ?? packagesDialog.list.length
+  } catch (error) {
+    console.error(error)
+    packagesDialog.list = []
+    packagesDialog.total = 0
+  } finally {
+    packagesDialog.loading = false
+  }
+}
+
+const loadOrdersDialog = async (page = ordersDialog.page) => {
+  ordersDialog.page = page
+  ordersDialog.loading = true
+  try {
+    const response = await getMyOrders({
+      page: ordersDialog.page,
+      pageSize: ordersDialog.pageSize,
+    })
+    if (response.success) {
+      const list = Array.isArray(response.data) ? response.data : []
+      ordersDialog.list = list.map(transformOrder)
+      ordersDialog.total = response.pagination?.total ?? list.length
+    } else {
+      ordersDialog.list = []
+      ordersDialog.total = 0
+    }
+  } catch (error) {
+    console.error(error)
+    ordersDialog.list = []
+    ordersDialog.total = 0
+  } finally {
+    ordersDialog.loading = false
+  }
+}
+
+const openPackagesDialog = async () => {
+  packagesDialog.visible = true
+  packagesDialog.page = 1
+  await loadPackagesDialog(1)
+}
+
+const openOrdersDialog = async () => {
+  ordersDialog.visible = true
+  ordersDialog.page = 1
+  await loadOrdersDialog(1)
 }
 
 /** 对齐客户端：GET /user/invite/me，成功即写入 invite 数据 */
@@ -491,11 +670,6 @@ const refreshInvite = async () => {
     if (isMobile.value) showSuccessToast('邀请信息已刷新')
     else ElMessage.success('邀请信息已刷新')
   }
-}
-
-const toggleAllOrders = async () => {
-  showAllOrders.value = !showAllOrders.value
-  if (showAllOrders.value) await loadOrders()
 }
 
 const goPlans = () => router.push('/dashboard/plans')
@@ -607,6 +781,45 @@ watch(() => route.hash, scrollToHash)
   padding: 18px 20px;
   box-shadow: var(--shadow-sm);
   scroll-margin-top: 88px;
+}
+
+.account-grid .card:not(.support-card) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.account-grid .support-card {
+  display: grid;
+}
+
+.card-head,
+.card-link {
+  flex-shrink: 0;
+}
+
+.invite-panel {
+  max-height: 520px;
+}
+
+.orders-card {
+  max-height: 420px;
+}
+
+.packages-card {
+  max-height: 360px;
+}
+
+.support-card {
+  max-height: 520px;
+}
+
+.card-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .card-head {
@@ -728,7 +941,7 @@ watch(() => route.hash, scrollToHash)
   display: grid;
   grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.4fr);
   gap: 16px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .account-col {
@@ -736,11 +949,6 @@ watch(() => route.hash, scrollToHash)
   flex-direction: column;
   gap: 16px;
   min-width: 0;
-  min-height: 100%;
-}
-
-.account-col > .card:last-child {
-  flex: 1;
 }
 
 .invite-badge {
@@ -1059,8 +1267,9 @@ watch(() => route.hash, scrollToHash)
   grid-template-columns: minmax(200px, 0.85fr) minmax(0, 1.15fr);
   gap: 0;
   padding: 0;
-  overflow: hidden;
+  overflow: auto;
   align-items: stretch;
+  height: auto;
 }
 
 .support-card__panel {
@@ -1072,7 +1281,6 @@ watch(() => route.hash, scrollToHash)
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  height: 100%;
   box-sizing: border-box;
 }
 
@@ -1128,7 +1336,6 @@ watch(() => route.hash, scrollToHash)
   display: flex;
   flex-direction: column;
   gap: 12px;
-  height: 100%;
   box-sizing: border-box;
   background: var(--surface-soft);
 }
@@ -1271,5 +1478,39 @@ watch(() => route.hash, scrollToHash)
   width: 100%;
   text-align: left;
   padding-left: 48px;
+}
+</style>
+
+<style>
+.account-list-dialog.el-dialog {
+  --el-dialog-bg-color: var(--bg-secondary);
+  background: var(--bg-secondary) !important;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+}
+
+.account-list-dialog .el-dialog__title {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.account-list-dialog .el-dialog__headerbtn .el-dialog__close {
+  color: var(--text-secondary);
+}
+
+.account-list-dialog .el-dialog__body {
+  color: var(--text-primary);
+  padding-top: 8px;
+}
+.account-dialog-body {
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  min-height: 120px;
+}
+
+.account-dialog-pager {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
 }
 </style>

@@ -19,21 +19,21 @@
       <van-empty v-if="!loading && packages.length === 0" description="暂无已购套餐">
         <van-button round type="primary" size="small" @click="goPlans">去购买</van-button>
       </van-empty>
-      <van-cell-group v-else-if="packages.length" inset>
-        <van-cell
+      <div v-else-if="packages.length" class="mobile-pkg-list">
+        <article
           v-for="pkg in packages"
           :key="pkg.id"
-          :title="pkg.name"
-          :label="pkg.metaLine"
+          class="mobile-pkg-card"
         >
-          <template #value>
-            <div class="mobile-pkg-value">
-              <span :class="['status-tag', `is-${pkg.statusKey}`]">{{ pkg.statusLabel }}</span>
-              <div class="mobile-pkg-quota">{{ pkg.quotaText }}</div>
-            </div>
-          </template>
-        </van-cell>
-      </van-cell-group>
+          <div class="mobile-pkg-card__top">
+            <h3 class="mobile-pkg-card__name">{{ pkg.name }}</h3>
+            <span :class="['status-tag', `is-${pkg.statusKey}`]">{{ pkg.statusLabel }}</span>
+          </div>
+          <p class="mobile-pkg-card__meta">{{ pkg.metaLine }}</p>
+          <p class="mobile-pkg-card__quota">{{ pkg.quotaText }}</p>
+          <p v-if="pkg.unavailableReason" class="mobile-pkg-card__reason">{{ pkg.unavailableReason }}</p>
+        </article>
+      </div>
       <div v-if="packages.length" class="mobile-renew-wrap">
         <van-button round block type="primary" @click="goPlans">去续费 / 购买</van-button>
       </div>
@@ -148,7 +148,7 @@ const transformPackage = (item) => {
 
   const start = formatDate(item.startedAt)
   const end = item.expiresAt ? formatDate(item.expiresAt) : '永久'
-  const metaLine = start ? `有效期 ${start} ~ ${end}` : `有效期至 ${end}`
+  const metaLine = start ? `有效期 ${start} 至 ${end}` : `有效期至 ${end}`
 
   return {
     id: item.id,
@@ -365,19 +365,58 @@ onMounted(() => {
   color: #a16207;
 }
 
-.mobile-pkg-value {
-  text-align: right;
+.mobile-pkg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.mobile-pkg-quota {
-  margin-top: 4px;
-  font-size: 12px;
+.mobile-pkg-card {
+  padding: 14px 16px;
+  border: 1px solid var(--surface-line);
+  border-radius: 16px;
+  background: var(--surface-card);
+}
+
+.mobile-pkg-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mobile-pkg-card__name {
+  margin: 0;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.mobile-pkg-card__meta,
+.mobile-pkg-card__quota,
+.mobile-pkg-card__reason {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mobile-pkg-card__meta,
+.mobile-pkg-card__quota {
   color: var(--surface-muted);
-  font-weight: 650;
+}
+
+.mobile-pkg-card__quota {
+  font-weight: 700;
+  color: var(--surface-ink);
+}
+
+.mobile-pkg-card__reason {
+  color: #a16207;
 }
 
 .mobile-renew-wrap {
-  padding: 20px 16px 8px;
+  padding: 16px 0 8px;
 }
 
 .pagination-wrapper {

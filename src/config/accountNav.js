@@ -28,13 +28,6 @@ export const mobileAccountMenus = [
     path: '/dashboard/account/contact',
     vantIcon: 'service-o',
   },
-  {
-    id: 'profile',
-    label: '我的信息',
-    desc: '账号基础资料',
-    path: '/dashboard/account/profile',
-    vantIcon: 'user-o',
-  },
 ]
 
 /** PC 单页分区锚点 */

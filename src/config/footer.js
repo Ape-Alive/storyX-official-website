@@ -13,6 +13,12 @@ export const footerIcp = {
   url: 'https://beian.miit.gov.cn/',
 }
 
+/** 网站公安备案号；为空时不展示 */
+export const footerGongan = {
+  number: '浙公网安备33010802015099号',
+  url: 'https://beian.mps.gov.cn/#/query/webSearch?code=33010802015099',
+}
+
 export const footerColumns = [
   {
     title: '产品',

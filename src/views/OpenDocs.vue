@@ -16,31 +16,42 @@
         </button>
         <p v-if="!loading && !tabs.length" class="open-docs__tabs-empty">暂无文档频道</p>
       </div>
+      <button
+        v-if="isMobile"
+        type="button"
+        class="open-docs__catalog-btn"
+        aria-label="打开目录"
+        :aria-expanded="mobileNavOpen"
+        aria-controls="open-docs-side"
+        @click="openMobileNav"
+      >
+        <svg class="open-docs__catalog-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 7h14M5 12h14M5 17h10" />
+        </svg>
+      </button>
     </div>
 
     <div class="open-docs__body">
       <div class="open-docs__nav" :class="{ 'is-open': mobileNavOpen }">
         <button
-          v-if="isMobile"
+          v-if="isMobile && mobileNavOpen"
           type="button"
-          class="open-docs__nav-toggle"
-          :aria-expanded="mobileNavOpen"
-          aria-controls="open-docs-side"
-          @click="toggleMobileNav"
-        >
-          <span class="open-docs__nav-toggle-copy">
-            <span class="open-docs__nav-toggle-kicker">目录</span>
-            <span class="open-docs__nav-toggle-title">{{ currentNavLabel }}</span>
-          </span>
-          <span class="open-docs__nav-toggle-icon" aria-hidden="true" />
-        </button>
-
+          class="open-docs__sheet-mask"
+          aria-label="关闭目录"
+          @click="closeMobileNav"
+        />
         <aside
           v-show="!isMobile || mobileNavOpen"
           id="open-docs-side"
           class="open-docs__side"
           aria-label="文档分类"
         >
+          <div v-if="isMobile" class="open-docs__sheet-head">
+            <p class="open-docs__sheet-title">选择目录</p>
+            <button type="button" class="open-docs__sheet-close" @click="closeMobileNav">
+              关闭
+            </button>
+          </div>
           <div v-if="loading" class="open-docs__hint">加载中…</div>
           <template v-else-if="sideGroups.length">
             <div
@@ -146,7 +157,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getOpenDocsBootstrap, getOpenDocDetail } from '@/api/openDocs'
@@ -218,21 +229,23 @@ const findGroupIdForDoc = (docId) => {
   return sideGroups.value[0]?.id || ''
 }
 
-const currentNavLabel = computed(() => {
-  if (currentDoc.value?.title) return currentDoc.value.title
-  const group = sideGroups.value.find((item) => item.id === openGroupId.value)
-  return group?.name || '选择文档'
-})
-
 const isGroupOpen = (groupId) => !isMobile.value || openGroupId.value === groupId
 
 const syncOpenGroup = (docId = activeDocId.value) => {
   openGroupId.value = findGroupIdForDoc(docId)
 }
 
-const toggleMobileNav = () => {
-  mobileNavOpen.value = !mobileNavOpen.value
-  if (mobileNavOpen.value) syncOpenGroup()
+const openMobileNav = () => {
+  syncOpenGroup()
+  mobileNavOpen.value = true
+}
+
+const closeMobileNav = () => {
+  mobileNavOpen.value = false
+}
+
+const onMobileNavKeydown = (event) => {
+  if (event.key === 'Escape' && mobileNavOpen.value) closeMobileNav()
 }
 
 const toggleGroup = (groupId) => {
@@ -376,7 +389,19 @@ watch(isMobile, (mobile) => {
   if (mobile) syncOpenGroup()
 })
 
-onMounted(bootstrap)
+watch(mobileNavOpen, (open) => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+
+onMounted(() => {
+  window.addEventListener('keydown', onMobileNavKeydown)
+  bootstrap()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onMobileNavKeydown)
+  document.body.style.overflow = ''
+})
 </script>
 
 <style scoped>
@@ -391,6 +416,8 @@ onMounted(bootstrap)
   position: sticky;
   top: 80px;
   z-index: 20;
+  display: flex;
+  align-items: center;
   border-bottom: 1px solid rgba(28, 25, 23, 0.08);
   background: rgba(250, 250, 249, 0.92);
   backdrop-filter: blur(8px);
@@ -405,6 +432,8 @@ onMounted(bootstrap)
   align-items: center;
   gap: 4px;
   overflow-x: auto;
+  flex: 1;
+  min-width: 0;
 }
 
 .open-docs__tab {
@@ -698,10 +727,45 @@ onMounted(bootstrap)
 
 .open-docs.is-mobile .open-docs__tabs-bar {
   top: 72px;
+  padding-right: 12px;
 }
 
 .open-docs.is-mobile .open-docs__tabs {
-  padding: 0 16px;
+  padding: 0 12px 0 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.open-docs.is-mobile .open-docs__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.open-docs__catalog-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(28, 25, 23, 0.1);
+  border-radius: 10px;
+  background: #fff;
+  color: #1c1917;
+  cursor: pointer;
+}
+
+.open-docs__catalog-btn:active {
+  background: rgba(28, 25, 23, 0.04);
+}
+
+.open-docs__catalog-icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 
 .open-docs.is-mobile .open-docs__tab {
@@ -716,49 +780,24 @@ onMounted(bootstrap)
 }
 
 .open-docs.is-mobile .open-docs__nav {
-  display: block;
+  display: none;
 }
 
-.open-docs.is-mobile .open-docs__nav-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 52px;
-  padding: 10px 14px;
-  border: 1px solid rgba(28, 25, 23, 0.08);
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 8px 20px rgba(28, 25, 23, 0.04);
-  text-align: left;
+.open-docs.is-mobile .open-docs__nav.is-open {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+}
+
+.open-docs__sheet-mask {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(28, 25, 23, 0.38);
   cursor: pointer;
 }
 
-.open-docs.is-mobile .open-docs__nav-toggle-copy {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.open-docs.is-mobile .open-docs__nav-toggle-kicker {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: rgba(28, 25, 23, 0.42);
-}
-
-.open-docs.is-mobile .open-docs__nav-toggle-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 700;
-  color: #1c1917;
-}
-
-.open-docs.is-mobile .open-docs__nav-toggle-icon,
 .open-docs.is-mobile .open-docs__group-chevron {
   flex-shrink: 0;
   width: 8px;
@@ -769,26 +808,45 @@ onMounted(bootstrap)
   transition: transform 0.18s ease;
 }
 
-.open-docs.is-mobile .open-docs__nav.is-open .open-docs__nav-toggle {
-  border-radius: 14px 14px 0 0;
-  box-shadow: none;
-}
-
-.open-docs.is-mobile .open-docs__nav.is-open .open-docs__nav-toggle-icon {
-  transform: rotate(225deg);
-  margin-top: 4px;
-}
-
 .open-docs.is-mobile .open-docs__side {
-  position: relative;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   top: auto;
-  max-height: min(52vh, 420px);
+  max-height: min(78vh, 640px);
   overflow: auto;
-  padding: 8px;
-  border: 1px solid rgba(28, 25, 23, 0.08);
-  border-top: 0;
-  border-radius: 0 0 14px 14px;
+  padding: 8px 12px 20px;
+  border: 0;
+  border-radius: 18px 18px 0 0;
   background: #fff;
+  box-shadow: 0 -12px 32px rgba(28, 25, 23, 0.12);
+}
+
+.open-docs__sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 4px 12px;
+}
+
+.open-docs__sheet-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #1c1917;
+}
+
+.open-docs__sheet-close {
+  border: 1px solid rgba(28, 25, 23, 0.1);
+  border-radius: 999px;
+  background: #fff;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(28, 25, 23, 0.7);
+  cursor: pointer;
 }
 
 .open-docs.is-mobile .open-docs__group + .open-docs__group {

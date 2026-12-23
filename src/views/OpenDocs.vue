@@ -1,5 +1,5 @@
 <template>
-  <div class="open-docs">
+  <div class="open-docs" :class="{ 'is-mobile': isMobile }">
     <div class="open-docs__tabs-bar">
       <div class="open-docs__tabs" role="tablist" aria-label="文档频道">
         <button
@@ -19,30 +19,50 @@
     </div>
 
     <div class="open-docs__body">
-      <aside class="open-docs__side" aria-label="文档分类">
-        <div v-if="loading" class="open-docs__hint">加载中…</div>
-        <template v-else-if="sideGroups.length">
-          <div v-for="group in sideGroups" :key="group.id" class="open-docs__group">
-            <p class="open-docs__group-title">{{ group.name }}</p>
-            <button
-              v-for="doc in group.documents"
-              :key="doc.id"
-              type="button"
-              class="open-docs__nav-item"
-              :class="{ 'is-active': activeDocId === doc.id }"
-              @click="selectDoc(doc.id)"
+      <div class="open-docs__nav" :class="{ 'is-open': mobileNavOpen }">
+        <button
+          v-if="isMobile"
+          type="button"
+          class="open-docs__nav-toggle"
+          :aria-expanded="mobileNavOpen"
+          aria-controls="open-docs-side"
+          @click="toggleMobileNav"
+        >
+          <span class="open-docs__nav-toggle-copy">
+            <span class="open-docs__nav-toggle-kicker">目录</span>
+            <span class="open-docs__nav-toggle-title">{{ currentNavLabel }}</span>
+          </span>
+          <span class="open-docs__nav-toggle-icon" aria-hidden="true" />
+        </button>
+
+        <aside
+          v-show="!isMobile || mobileNavOpen"
+          id="open-docs-side"
+          class="open-docs__side"
+          aria-label="文档分类"
+        >
+          <div v-if="loading" class="open-docs__hint">加载中…</div>
+          <template v-else-if="sideGroups.length">
+            <div
+              v-for="group in sideGroups"
+              :key="group.id"
+              class="open-docs__group"
+              :class="{ 'is-open': isGroupOpen(group.id) }"
             >
-              {{ doc.title }}
-            </button>
-            <template v-if="group.children?.length">
-              <div
-                v-for="child in group.children"
-                :key="child.id"
-                class="open-docs__subgroup"
+              <button
+                v-if="isMobile"
+                type="button"
+                class="open-docs__group-toggle"
+                :aria-expanded="isGroupOpen(group.id)"
+                @click="toggleGroup(group.id)"
               >
-                <p class="open-docs__subgroup-title">{{ child.name }}</p>
+                <span>{{ group.name }}</span>
+                <span class="open-docs__group-chevron" aria-hidden="true" />
+              </button>
+              <p v-else class="open-docs__group-title">{{ group.name }}</p>
+              <div v-show="isGroupOpen(group.id)" class="open-docs__group-body">
                 <button
-                  v-for="doc in child.documents"
+                  v-for="doc in group.documents"
                   :key="doc.id"
                   type="button"
                   class="open-docs__nav-item"
@@ -51,24 +71,43 @@
                 >
                   {{ doc.title }}
                 </button>
+                <template v-if="group.children?.length">
+                  <div
+                    v-for="child in group.children"
+                    :key="child.id"
+                    class="open-docs__subgroup"
+                  >
+                    <p class="open-docs__subgroup-title">{{ child.name }}</p>
+                    <button
+                      v-for="doc in child.documents"
+                      :key="doc.id"
+                      type="button"
+                      class="open-docs__nav-item"
+                      :class="{ 'is-active': activeDocId === doc.id }"
+                      @click="selectDoc(doc.id)"
+                    >
+                      {{ doc.title }}
+                    </button>
+                    <p
+                      v-if="!child.documents?.length"
+                      class="open-docs__nav-empty"
+                    >
+                      暂无文档
+                    </p>
+                  </div>
+                </template>
                 <p
-                  v-if="!child.documents?.length"
+                  v-if="!group.documents?.length && !group.children?.length"
                   class="open-docs__nav-empty"
                 >
                   暂无文档
                 </p>
               </div>
-            </template>
-            <p
-              v-if="!group.documents?.length && !group.children?.length"
-              class="open-docs__nav-empty"
-            >
-              暂无文档
-            </p>
-          </div>
-        </template>
-        <p v-else class="open-docs__hint">该频道下暂无分类</p>
-      </aside>
+            </div>
+          </template>
+          <p v-else class="open-docs__hint">该频道下暂无分类</p>
+        </aside>
+      </div>
 
       <main class="open-docs__main">
         <div v-if="docLoading" class="open-docs__hint">加载正文…</div>
@@ -86,7 +125,7 @@
           </div>
           <div class="open-docs__content" v-html="renderedHtml" />
         </template>
-        <p v-else class="open-docs__hint">请选择左侧文档查看内容</p>
+        <p v-else class="open-docs__hint">请选择文档查看内容</p>
       </main>
 
       <aside v-if="toc.length" class="open-docs__toc" aria-label="本页目录">
@@ -116,9 +155,11 @@ import {
   extractToc,
   injectHeadingIds,
 } from '@/utils/renderDocContent'
+import { useDevice } from '@/utils/device'
 
 const route = useRoute()
 const router = useRouter()
+const { isMobile } = useDevice()
 
 const loading = ref(false)
 const docLoading = ref(false)
@@ -128,6 +169,8 @@ const activeDocId = ref('')
 const currentDoc = ref(null)
 const renderedHtml = ref('')
 const toc = ref([])
+const mobileNavOpen = ref(false)
+const openGroupId = ref('')
 
 let docSeq = 0
 
@@ -164,6 +207,38 @@ const firstDocIdInTab = (tab) => {
   return nested[0]?.id || ''
 }
 
+const findGroupIdForDoc = (docId) => {
+  if (!docId) return sideGroups.value[0]?.id || ''
+  for (const group of sideGroups.value) {
+    if ((group.documents || []).some((d) => d.id === docId)) return group.id
+    for (const child of group.children || []) {
+      if ((child.documents || []).some((d) => d.id === docId)) return group.id
+    }
+  }
+  return sideGroups.value[0]?.id || ''
+}
+
+const currentNavLabel = computed(() => {
+  if (currentDoc.value?.title) return currentDoc.value.title
+  const group = sideGroups.value.find((item) => item.id === openGroupId.value)
+  return group?.name || '选择文档'
+})
+
+const isGroupOpen = (groupId) => !isMobile.value || openGroupId.value === groupId
+
+const syncOpenGroup = (docId = activeDocId.value) => {
+  openGroupId.value = findGroupIdForDoc(docId)
+}
+
+const toggleMobileNav = () => {
+  mobileNavOpen.value = !mobileNavOpen.value
+  if (mobileNavOpen.value) syncOpenGroup()
+}
+
+const toggleGroup = (groupId) => {
+  openGroupId.value = openGroupId.value === groupId ? '' : groupId
+}
+
 const syncQuery = (tabId, docId) => {
   const query = {}
   if (tabId) query.tab = tabId
@@ -177,6 +252,8 @@ const selectTab = (tabId) => {
   const nextDoc = firstDocIdInTab(tabs.value.find((t) => t.id === tabId))
   activeDocId.value = nextDoc
   syncQuery(tabId, nextDoc)
+  mobileNavOpen.value = false
+  syncOpenGroup(nextDoc)
   if (nextDoc) loadDoc(nextDoc)
   else {
     currentDoc.value = null
@@ -189,6 +266,8 @@ const selectDoc = (docId) => {
   if (!docId) return
   activeDocId.value = docId
   syncQuery(activeTabId.value, docId)
+  syncOpenGroup(docId)
+  if (isMobile.value) mobileNavOpen.value = false
   loadDoc(docId)
 }
 
@@ -253,6 +332,7 @@ const bootstrap = async () => {
     activeTabId.value = tabId
     activeDocId.value = docId
     syncQuery(tabId, docId)
+    syncOpenGroup(docId)
     if (docId) await loadDoc(docId)
   } catch {
     tabs.value = []
@@ -285,10 +365,16 @@ watch(
     }
     if (doc && doc !== activeDocId.value) {
       activeDocId.value = String(doc)
+      syncOpenGroup(String(doc))
       loadDoc(String(doc))
     }
   },
 )
+
+watch(isMobile, (mobile) => {
+  mobileNavOpen.value = false
+  if (mobile) syncOpenGroup()
+})
 
 onMounted(bootstrap)
 </script>
@@ -361,6 +447,10 @@ onMounted(bootstrap)
   align-items: start;
 }
 
+.open-docs__nav {
+  display: contents;
+}
+
 .open-docs__side,
 .open-docs__toc {
   position: sticky;
@@ -371,6 +461,10 @@ onMounted(bootstrap)
 
 .open-docs__group + .open-docs__group {
   margin-top: 18px;
+}
+
+.open-docs__group-body {
+  display: block;
 }
 
 .open-docs__group-title {
@@ -597,36 +691,163 @@ onMounted(bootstrap)
   }
 }
 
-@media (max-width: 800px) {
-  .open-docs__tabs-bar {
-    top: 72px;
-  }
+.open-docs.is-mobile {
+  padding-top: 72px;
+  padding-bottom: 76px;
+}
 
-  .open-docs__tabs {
-    padding: 0 16px;
-  }
+.open-docs.is-mobile .open-docs__tabs-bar {
+  top: 72px;
+}
 
-  .open-docs__body {
-    grid-template-columns: 1fr;
-    padding: 16px 16px 48px;
-  }
+.open-docs.is-mobile .open-docs__tabs {
+  padding: 0 16px;
+}
 
-  .open-docs__side {
-    position: relative;
-    top: auto;
-    max-height: none;
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-  }
+.open-docs.is-mobile .open-docs__tab {
+  padding: 12px 12px;
+  font-size: 13px;
+}
 
-  .open-docs__group {
-    min-width: max-content;
-  }
+.open-docs.is-mobile .open-docs__body {
+  grid-template-columns: 1fr;
+  gap: 14px;
+  padding: 12px 16px 48px;
+}
 
-  .open-docs__main {
-    padding: 4px 0 28px;
-  }
+.open-docs.is-mobile .open-docs__nav {
+  display: block;
+}
+
+.open-docs.is-mobile .open-docs__nav-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid rgba(28, 25, 23, 0.08);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(28, 25, 23, 0.04);
+  text-align: left;
+  cursor: pointer;
+}
+
+.open-docs.is-mobile .open-docs__nav-toggle-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.open-docs.is-mobile .open-docs__nav-toggle-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(28, 25, 23, 0.42);
+}
+
+.open-docs.is-mobile .open-docs__nav-toggle-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c1917;
+}
+
+.open-docs.is-mobile .open-docs__nav-toggle-icon,
+.open-docs.is-mobile .open-docs__group-chevron {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-right: 1.6px solid rgba(28, 25, 23, 0.55);
+  border-bottom: 1.6px solid rgba(28, 25, 23, 0.55);
+  transform: rotate(45deg);
+  transition: transform 0.18s ease;
+}
+
+.open-docs.is-mobile .open-docs__nav.is-open .open-docs__nav-toggle {
+  border-radius: 14px 14px 0 0;
+  box-shadow: none;
+}
+
+.open-docs.is-mobile .open-docs__nav.is-open .open-docs__nav-toggle-icon {
+  transform: rotate(225deg);
+  margin-top: 4px;
+}
+
+.open-docs.is-mobile .open-docs__side {
+  position: relative;
+  top: auto;
+  max-height: min(52vh, 420px);
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid rgba(28, 25, 23, 0.08);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: #fff;
+}
+
+.open-docs.is-mobile .open-docs__group + .open-docs__group {
+  margin-top: 4px;
+}
+
+.open-docs.is-mobile .open-docs__group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  padding: 11px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c1917;
+  cursor: pointer;
+}
+
+.open-docs.is-mobile .open-docs__group.is-open .open-docs__group-toggle {
+  background: rgba(28, 25, 23, 0.04);
+}
+
+.open-docs.is-mobile .open-docs__group.is-open .open-docs__group-chevron {
+  transform: rotate(225deg);
+  margin-top: 3px;
+}
+
+.open-docs.is-mobile .open-docs__group-body {
+  padding: 2px 0 6px;
+}
+
+.open-docs.is-mobile .open-docs__nav-item {
+  padding: 9px 12px;
+  font-size: 13px;
+}
+
+.open-docs.is-mobile .open-docs__main {
+  padding: 4px 0 28px;
+}
+
+.open-docs.is-mobile .open-docs__article-head {
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.open-docs.is-mobile .open-docs__title {
+  font-size: 22px;
+}
+
+.open-docs.is-mobile .open-docs__copy {
+  padding: 7px 12px;
+}
+
+.open-docs.is-mobile .open-docs__toc {
+  display: none;
 }
 </style>

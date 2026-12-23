@@ -721,13 +721,14 @@ onUnmounted(() => {
 }
 
 .open-docs.is-mobile {
-  padding-top: 72px;
+  padding-top: 80px;
   padding-bottom: 76px;
 }
 
 .open-docs.is-mobile .open-docs__tabs-bar {
-  top: 72px;
-  padding-right: 12px;
+  top: 80px;
+  min-height: 52px;
+  padding: 8px 12px 8px 0;
 }
 
 .open-docs.is-mobile .open-docs__tabs {
@@ -746,10 +747,11 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
+  margin: 0;
   border: 1px solid rgba(28, 25, 23, 0.1);
-  border-radius: 10px;
+  border-radius: 9px;
   background: #fff;
   color: #1c1917;
   cursor: pointer;
@@ -769,7 +771,7 @@ onUnmounted(() => {
 }
 
 .open-docs.is-mobile .open-docs__tab {
-  padding: 12px 12px;
+  padding: 8px 12px;
   font-size: 13px;
 }
 

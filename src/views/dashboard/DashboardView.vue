@@ -128,7 +128,7 @@
                 </template>
                 <template v-else>
                   <span>已用 {{ formatQuota(plan.used) }}</span>
-                  <span>剩余 {{ formatQuota(plan.remaining ?? Math.max((plan.limit || 0) - (plan.used || 0), 0)) }}</span>
+                  <span>剩余 {{ formatCompactQuota(plan.remaining ?? 0) }}</span>
                 </template>
               </div>
             </div>
@@ -175,7 +175,7 @@ import { CreditCard, Plus } from '@element-plus/icons-vue'
 import StatCard from '@/components/dashboard/StatCard.vue'
 import PlanCard from '@/components/dashboard/PlanCard.vue'
 import { emptyDashboardStats, mapDashboardStats } from '@/config/dashboardStats'
-import { useMyActivePackages, formatQuota, planPercentage } from '@/composables/useMyActivePackages'
+import { useMyActivePackages, formatQuota, formatCompactQuota, planPercentage, alignDashboardAvailablePoints } from '@/composables/useMyActivePackages'
 import { getDashboardStats } from '@/api/usage'
 import { useDevice } from '@/utils/device'
 import { useDashboardPageBoot } from '@/composables/useDashboardPageBoot'
@@ -197,7 +197,7 @@ const loadStats = async () => {
     statsLoading.value = true
     const response = await getDashboardStats()
     if (response.success && response.data) {
-      stats.value = mapDashboardStats(response.data)
+      stats.value = mapDashboardStats(await alignDashboardAvailablePoints(response.data))
     } else {
       stats.value = mapDashboardStats({})
     }

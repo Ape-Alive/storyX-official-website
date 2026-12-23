@@ -40,7 +40,7 @@
           </template>
           <template v-else>
             <span>已用 {{ formatQuota(plan.used) }}</span>
-            <span>剩余 {{ formatQuota(plan.remaining ?? Math.max((plan.limit || 0) - (plan.used || 0), 0)) }}</span>
+            <span>剩余 {{ formatCompactQuota(plan.remaining ?? 0) }}</span>
           </template>
         </div>
       </div>
@@ -373,6 +373,7 @@ const {
   plans: activePlans,
   loading: activePlansLoading,
   formatQuota,
+  formatCompactQuota,
   planPercentage,
   loadMyPackages: loadActivePackages,
 } = useMyActivePackages({ immediate: false })

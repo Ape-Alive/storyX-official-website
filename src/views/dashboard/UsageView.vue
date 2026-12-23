@@ -364,6 +364,7 @@ import VChart from 'vue-echarts'
 import { getUsageTrend, getAILogs, getModels, getDashboardStats } from '@/api/usage'
 import { formatDate } from '@/utils/index'
 import { emptyDashboardStats, mapDashboardStats } from '@/config/dashboardStats'
+import { alignDashboardAvailablePoints } from '@/composables/useMyActivePackages'
 import { useThemeStore } from '@/stores/modules/theme'
 
 // 注册 ECharts 组件
@@ -389,7 +390,7 @@ const loadDashboardStats = async () => {
     consumptionLoading.value = true
     const response = await getDashboardStats()
     if (response.success && response.data) {
-      consumptionStats.value = mapDashboardStats(response.data)
+      consumptionStats.value = mapDashboardStats(await alignDashboardAvailablePoints(response.data))
     } else {
       consumptionStats.value = mapDashboardStats({})
     }

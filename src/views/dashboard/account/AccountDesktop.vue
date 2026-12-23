@@ -418,7 +418,7 @@ import { getMyOrders } from '@/api/order'
 import { getMyInvite } from '@/api/invite'
 import { getDashboardStats } from '@/api/usage'
 import { submitFeedback } from '@/api/feedback'
-import { formatQuota, isUnlimitedQuota } from '@/composables/useMyActivePackages'
+import { formatCompactQuota, isUnlimitedQuota, resolveAvailableQuota } from '@/composables/useMyActivePackages'
 import { formatDashboardNumber } from '@/config/dashboardStats'
 
 const route = useRoute()
@@ -463,7 +463,7 @@ const remainingQuotaText = computed(() => {
   if (!active.length) return '—'
   if (active.some((p) => p.unlimited)) return '无限'
   const sum = active.reduce((acc, p) => acc + (Number(p.remaining) || 0), 0)
-  return formatQuota(sum)
+  return formatCompactQuota(sum)
 })
 const usedQuotaText = computed(() => {
   if (dashboardStats.value == null) return '—'
@@ -567,9 +567,7 @@ const transformPackage = (item) => {
   const used = unlimited ? null : Number(info.used) || 0
   const remaining = unlimited
     ? null
-    : info.remaining != null
-      ? Number(info.remaining) || 0
-      : Math.max(total - used, 0)
+    : resolveAvailableQuota(info, total, used)
   const start = formatDate(item.startedAt)
   const end = item.expiresAt ? formatDate(item.expiresAt) : '永久'
   return {
@@ -580,7 +578,7 @@ const transformPackage = (item) => {
     unavailableReason: item.unavailableReason || '',
     unlimited,
     remaining,
-    quotaText: unlimited ? '无限积分' : `剩余 ${formatQuota(remaining)}`,
+    quotaText: unlimited ? '无限积分' : `剩余 ${formatCompactQuota(remaining)}`,
     metaLine: start ? `有效期 ${start} ~ ${end}` : `有效期至 ${end}`,
   }
 }

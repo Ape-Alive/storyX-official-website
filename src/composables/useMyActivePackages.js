@@ -2,7 +2,7 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getMyPackages } from '@/api/pricing'
 
-/** package.quota / remaining 为 null 表示无限 */
+/** package.quota 为 null 表示无限 */
 export function isUnlimitedQuota(value) {
   return value === null || value === undefined || value === ''
 }
@@ -13,6 +13,53 @@ export function formatQuota(n) {
   if (!Number.isFinite(num)) return '无限'
   if (num >= 1000) return `${(num / 1000).toFixed(1)}k`
   return String(num)
+}
+
+/** 与客户端剩余积分展示一致：小于 1000 时保留 1 位小数 */
+export function formatCompactQuota(n) {
+  if (isUnlimitedQuota(n)) return '无限'
+  const num = Number(n)
+  if (!Number.isFinite(num)) return '无限'
+  if (num >= 1000) {
+    const k = num / 1000
+    return `${k % 1 === 0 ? k.toFixed(0) : k.toFixed(1)}k`
+  }
+  return num % 1 === 0 ? String(num) : num.toFixed(1)
+}
+
+/** 官网可用积分只取 available，与客户端 totalAvailableQuota / availableQuota 对齐 */
+export function resolveAvailableQuota(info = {}, total = 0, used = 0) {
+  if (info && info.available != null && info.available !== '') {
+    const available = Number(info.available)
+    return Number.isFinite(available) ? available : 0
+  }
+  const frozen = Number(info?.frozen) || 0
+  return Math.max((Number(total) || 0) - (Number(used) || 0) - frozen, 0)
+}
+
+export function sumAvailableQuotaFromPackages(packages = []) {
+  const active = (Array.isArray(packages) ? packages : []).filter((p) => p?.status === 'active')
+  if (active.some((p) => isUnlimitedQuota(p.package?.quota))) return null
+  return active.reduce((acc, p) => {
+    const info = p.quotaInfo || {}
+    return acc + resolveAvailableQuota(info, info.total, info.used)
+  }, 0)
+}
+
+export async function alignDashboardAvailablePoints(data = {}) {
+  if (!data || data.hasUnlimitedQuota || data.totalAvailablePoints == null) return data
+  try {
+    const pkgResponse = await getMyPackages({ activeOnly: true, page: 1, pageSize: 100 })
+    const list = pkgResponse.success && Array.isArray(pkgResponse.data) ? pkgResponse.data : []
+    const available = sumAvailableQuotaFromPackages(list)
+    if (available == null) {
+      return { ...data, hasUnlimitedQuota: true, totalAvailablePoints: null }
+    }
+    return { ...data, totalAvailablePoints: available }
+  } catch (error) {
+    console.error('对齐可用积分失败:', error)
+    return data
+  }
 }
 
 export function planPercentage(plan) {
@@ -56,10 +103,8 @@ const transformPlanData = (myPackage) => {
   const info = quotaInfo || {}
   const total = Number(info.total) || 0
   const used = Number(info.used) || 0
-  // 与后台口径一致：可用 = available + frozen（优先 remaining）
-  const remaining =
-    info.remaining != null ? Number(info.remaining) || 0 : Math.max(total - used, 0)
-  const percentage = total > 0 ? Math.round(((total - remaining) / total) * 100) : 0
+  const remaining = resolveAvailableQuota(info, total, used)
+  const percentage = total > 0 ? Math.round((used / total) * 100) : 0
 
   return {
     id: myPackage.id,
@@ -117,6 +162,7 @@ export function useMyActivePackages({ immediate = true } = {}) {
     statusDesc,
     loadMyPackages,
     formatQuota,
+    formatCompactQuota,
     planPercentage,
   }
 }

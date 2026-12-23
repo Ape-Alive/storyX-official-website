@@ -38,7 +38,7 @@
       </template>
       <template v-else>
         <span class="stat-text">已消耗 {{ formatUsed(plan.used) }} 积分</span>
-        <span class="stat-text">剩余 {{ formatUsed(Math.max((plan.limit || 0) - (plan.used || 0), 0)) }} 积分</span>
+        <span class="stat-text">剩余 {{ formatUsed(plan.remaining ?? 0) }} 积分</span>
       </template>
     </div>
   </div>
@@ -64,8 +64,11 @@ const percentage = computed(() => {
 
 function formatUsed(n) {
   const num = Number(n) || 0
-  if (num >= 1000) return `${(num / 1000).toFixed(1)}k`
-  return String(num)
+  if (num >= 1000) {
+    const k = num / 1000
+    return `${k % 1 === 0 ? k.toFixed(0) : k.toFixed(1)}k`
+  }
+  return num % 1 === 0 ? String(num) : num.toFixed(1)
 }
 </script>
 

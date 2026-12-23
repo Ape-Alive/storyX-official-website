@@ -76,7 +76,7 @@ import { useDevice } from '@/utils/device'
 import { getUserInfo } from '@/utils/storage'
 import { useDashboardPageBoot } from '@/composables/useDashboardPageBoot'
 import { getMyPackages } from '@/api/pricing'
-import { formatQuota, isUnlimitedQuota } from '@/composables/useMyActivePackages'
+import { formatCompactQuota, isUnlimitedQuota, resolveAvailableQuota } from '@/composables/useMyActivePackages'
 import { mobileAccountMenus } from '@/config/accountNav'
 import AccountDesktop from './AccountDesktop.vue'
 
@@ -124,13 +124,9 @@ const remainingQuotaText = computed(() => {
   if (active.some((p) => isUnlimitedQuota(p.package?.quota))) return '无限'
   const sum = active.reduce((acc, p) => {
     const info = p.quotaInfo || {}
-    const remaining =
-      info.remaining != null
-        ? Number(info.remaining) || 0
-        : Math.max((Number(info.total) || 0) - (Number(info.used) || 0), 0)
-    return acc + remaining
+    return acc + resolveAvailableQuota(info, info.total, info.used)
   }, 0)
-  return formatQuota(sum)
+  return formatCompactQuota(sum)
 })
 
 const goHub = () => router.push('/dashboard/account')

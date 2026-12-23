@@ -1,4 +1,5 @@
 import { Lightning, Lock, CreditCard, TrendCharts } from '@element-plus/icons-vue'
+import { formatCompactQuota } from '@/composables/useMyActivePackages'
 
 /** 控制台概览指标卡片元数据（数值由接口填充） */
 export const dashboardStatMeta = [
@@ -75,6 +76,8 @@ export function mapDashboardStats(data = {}) {
     let value
     if (meta.key === 'totalAvailablePoints' && hasUnlimitedQuota) {
       value = '无限'
+    } else if (meta.key === 'totalAvailablePoints') {
+      value = formatCompactQuota(safe[meta.key] ?? 0)
     } else {
       value = formatDashboardNumber(safe[meta.key] ?? 0)
     }

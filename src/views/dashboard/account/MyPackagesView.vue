@@ -93,7 +93,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getMyPackages } from '@/api/pricing'
-import { formatQuota, isUnlimitedQuota } from '@/composables/useMyActivePackages'
+import { formatCompactQuota, isUnlimitedQuota, resolveAvailableQuota } from '@/composables/useMyActivePackages'
 import { useDevice } from '@/utils/device'
 import { useDashboardPageBoot } from '@/composables/useDashboardPageBoot'
 
@@ -142,9 +142,7 @@ const transformPackage = (item) => {
   const used = unlimited ? null : Number(info.used) || 0
   const remaining = unlimited
     ? null
-    : info.remaining != null
-      ? Number(info.remaining) || 0
-      : Math.max(total - used, 0)
+    : resolveAvailableQuota(info, total, used)
 
   const start = formatDate(item.startedAt)
   const end = item.expiresAt ? formatDate(item.expiresAt) : '永久'
@@ -160,7 +158,7 @@ const transformPackage = (item) => {
     limit: total,
     used,
     remaining,
-    quotaText: unlimited ? '无限积分' : `剩余 ${formatQuota(remaining)}`,
+    quotaText: unlimited ? '无限积分' : `剩余 ${formatCompactQuota(remaining)}`,
     metaLine,
   }
 }

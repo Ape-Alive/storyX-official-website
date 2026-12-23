@@ -5,10 +5,11 @@ import request from '@/utils/request'
 
 /**
  * 获取可订阅的套餐列表
- * 后端仅返回 isActive && showOnWebsite 的套餐；官网再按周期/角色筛选。
- * @param {string} [type] - free | paid | trial
+ * 会员套餐返回 isActive && showOnWebsite；积分套餐返回已启用且非赠送的记录。
+ * @param {string} [type] - free | paid | trial | credit
  * @param {string} [durationUnit] - day | month | year | permanent
  * @param {string} [roleKey] - 套餐绑定的客户端角色标识，如 custom_base_user
+ * @param {string} [kind] - membership | credit
  */
 export const getAvailablePackages = (type, durationUnit, roleKey, kind) => {
     const params = {}

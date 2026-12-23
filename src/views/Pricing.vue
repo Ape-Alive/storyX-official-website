@@ -257,17 +257,53 @@
             </button>
           </header>
 
-          <div v-if="creditPackages.length" class="credit-pack-grid">
-            <article v-for="pkg in creditPackages" :key="pkg.id" class="credit-pack-card">
-              <h3>{{ pkg.displayName || pkg.name }}</h3>
-              <p>{{ pkg.description || `含 ${formatGiftQuota(pkg.quota)} 积分` }}</p>
-              <p v-if="creditRoleNames(pkg)" class="credit-pack-role">适用于 {{ creditRoleNames(pkg) }}</p>
-              <p class="credit-pack-role">{{ formatCreditDuration(pkg) }}</p>
-              <div class="credit-pack-price">¥{{ formatPrice(pkg.finalPrice ?? pkg.price) }}</div>
-              <button type="button" class="buy-btn is-primary" @click="handleSubscribeCredit(pkg)">
-                {{ buyButtonText }}
-              </button>
-            </article>
+          <p v-if="isLoggedIn && !canBuyAnyCredit" class="credit-market__lock">
+            当前是免费套餐，开通付费或试用会员后才能购买积分套餐。
+          </p>
+          <div v-if="creditTierGroups.length" class="credit-tier-groups">
+            <section v-for="group in creditTierGroups" :key="group.key" class="credit-tier">
+              <div class="credit-tier__header">
+                <h3 class="credit-tier__name">{{ group.label }}</h3>
+                <p class="credit-tier__desc">{{ group.description || '该版本会员可购买对应积分包，不改变会员身份。' }}</p>
+              </div>
+              <div class="credit-pack-panel">
+                <article v-for="pkg in group.packages" :key="pkg.id" class="credit-pack-card">
+                  <div class="credit-pack-card__head">
+                    <div class="credit-pack-card__title-row">
+                      <h4>{{ pkg.displayName || pkg.name }}</h4>
+                      <span v-if="creditBonusLabel(pkg)" class="credit-pack-bonus">{{ creditBonusLabel(pkg) }}</span>
+                    </div>
+                    <p v-if="pkg.quota != null" class="credit-pack-quota">
+                      含 <strong>{{ formatCreditQuota(pkg.quota) }}</strong> 积分
+                    </p>
+                    <p v-if="creditRateNumber(pkg)" class="credit-pack-rate">
+                      1元 = <strong>{{ creditRateNumber(pkg) }}</strong> 积分
+                    </p>
+                    <p v-if="creditRoleNames(pkg)" class="credit-pack-role">适用于 {{ creditRoleNames(pkg) }}</p>
+                    <p v-if="creditDurationParts(pkg)" class="credit-pack-role">
+                      有效期 <strong>{{ creditDurationParts(pkg).value }}</strong> {{ creditDurationParts(pkg).unit }}
+                    </p>
+                  </div>
+                  <div class="credit-pack-card__foot">
+                    <div class="credit-pack-price">
+                      <span class="credit-pack-price__currency">¥</span>
+                      <span class="credit-pack-price__amount">{{ formatPrice(creditSaleAmount(pkg)) }}</span>
+                    </div>
+                    <button
+                      type="button"
+                      class="buy-btn"
+                      :class="{
+                        'is-primary': !isLoggedIn || canBuyThisCreditPackage(pkg),
+                        'is-locked': isLoggedIn && !canBuyThisCreditPackage(pkg),
+                      }"
+                      @click="handleSubscribeCredit(pkg)"
+                    >
+                      {{ isLoggedIn ? '立即购买' : '登录并购买' }}
+                    </button>
+                  </div>
+                </article>
+              </div>
+            </section>
           </div>
           <p v-else class="credit-market__empty">暂无上架的积分套餐</p>
         </div>
@@ -283,7 +319,21 @@ import { ElMessage } from "element-plus";
 import { Select, Loading } from "@element-plus/icons-vue";
 import { getToken } from "@/utils/storage";
 import { useUserStore } from "@/stores";
-import { getAvailablePackages, getFeatureCompare } from "@/api/pricing";
+import { getAvailablePackages, getFeatureCompare, getMyPackages } from "@/api/pricing";
+import {
+  canBuyCreditPackage,
+  canPurchaseCreditPackages,
+  creditBonusLabel,
+  creditDurationParts,
+  creditPackagePurchaseBlockReason,
+  creditRateNumber,
+  creditRoleNames,
+  formatCreditQuota,
+  groupCreditPackages,
+  extractMyPackageList,
+  isVisibleCreditPackage,
+} from "@/utils/creditPackage";
+import { getPackagePayableAmount } from "@/utils/packagePrice";
 import PaymentCheckout from "@/components/PaymentCheckout.vue";
 import {
   getPackageDiscountInfo,
@@ -345,6 +395,7 @@ const DURATION_SLOTS = [
 const selectedTier = ref("custom_base_user");
 const packages = ref([]);
 const creditPackages = ref([]);
+const myPackages = ref([]);
 const compareRows = ref([]);
 const loading = ref(true);
 const compareLoading = ref(true);
@@ -521,17 +572,26 @@ const getPackageFeatures = (pkg) => {
 
 const formatPrice = (price) => formatPackagePrice(price);
 
-const formatCreditDuration = (pkg) => {
-  if (!pkg?.duration || !pkg?.durationUnit) return "永久有效";
-  const unitMap = { day: "天", month: "个月", year: "年" };
-  return `有效期 ${pkg.duration}${unitMap[pkg.durationUnit] || pkg.durationUnit}`;
-};
+const creditTierGroups = computed(() => groupCreditPackages(creditPackages.value));
+const canBuyAnyCredit = computed(() => canPurchaseCreditPackages(myPackages.value));
 
-const creditRoleNames = (pkg) => {
-  if (Array.isArray(pkg?.clientRoles) && pkg.clientRoles.length) {
-    return pkg.clientRoles.map((role) => role?.name).filter(Boolean).join("、");
+const creditSaleAmount = (pkg) => getPackagePayableAmount(pkg);
+
+const canBuyThisCreditPackage = (pkg) =>
+  canBuyCreditPackage(pkg, myPackages.value, isLoggedIn.value);
+
+const loadMyPackages = async () => {
+  if (!getToken()) {
+    myPackages.value = [];
+    return;
   }
-  return pkg?.clientRole?.name || "";
+  try {
+    const response = await getMyPackages({ activeOnly: false, page: 1, pageSize: 100 });
+    myPackages.value = response?.success ? extractMyPackageList(response) : [];
+  } catch (error) {
+    console.error("加载我的会员失败:", error);
+    myPackages.value = [];
+  }
 };
 
 const formatGiftQuota = (quota) => {
@@ -564,7 +624,7 @@ const loadPackages = async () => {
     }
     creditPackages.value =
       creditResponse?.success && Array.isArray(creditResponse.data)
-        ? creditResponse.data.filter((pkg) => pkg.showOnWebsite !== false && pkg.isGift !== true)
+        ? creditResponse.data.filter(isVisibleCreditPackage)
         : [];
   } catch (error) {
     console.error("加载套餐失败:", error);
@@ -611,16 +671,27 @@ const handleSubscribe = (pkg) => {
   checkoutVisible.value = true;
 };
 
-const handleSubscribeCredit = (pkg) => {
+const handleSubscribeCredit = async (pkg) => {
   if (!getToken()) {
     router.push({
       path: "/auth/login",
-      query: { redirect: route.fullPath },
+      query: { redirect: "/pricing?creditMarket=1" },
     });
     return;
   }
+  if (!myPackages.value.length) {
+    await loadMyPackages();
+  }
+  const blockReason = creditPackagePurchaseBlockReason(pkg, myPackages.value, true);
+  if (blockReason) {
+    ElMessage.warning(blockReason);
+    return;
+  }
   checkoutPriceUnit.value = "";
-  checkoutPkg.value = pkg;
+  checkoutPkg.value = {
+    ...pkg,
+    displayPrice: creditSaleAmount(pkg),
+  };
   checkoutVisible.value = true;
 };
 
@@ -635,8 +706,9 @@ const handleProcurement = () => {
   router.push("/dashboard/account/contact");
 };
 
-const openCreditMarket = () => {
+const openCreditMarket = async () => {
   creditMarketVisible.value = true;
+  await loadMyPackages();
 };
 
 const closeCreditMarket = () => {
@@ -658,6 +730,10 @@ watch(creditMarketVisible, (visible) => {
 onMounted(() => {
   loadPackages();
   loadCompareData();
+  loadMyPackages();
+  if (route.query.creditMarket === "1") {
+    openCreditMarket();
+  }
   window.addEventListener("keydown", onCreditMarketKeydown);
 });
 
@@ -1107,24 +1183,22 @@ onUnmounted(() => {
 }
 
 .credit-market {
-  --pricing-ink: #1c1917;
-  --pricing-muted: rgba(28, 25, 23, 0.58);
-  --pricing-line: rgba(28, 25, 23, 0.1);
-  --pricing-card: rgba(255, 253, 249, 0.88);
+  --pricing-ink: #111111;
+  --pricing-muted: #666666;
+  --pricing-line: #e8e8e8;
+  --pricing-card: #f7f7f7;
   --pricing-accent: #111111;
 
   position: fixed;
   inset: 0;
   z-index: 1800;
   overflow: auto;
-  background:
-    radial-gradient(ellipse at 12% 0%, rgba(17, 17, 17, 0.06), transparent 46%),
-    linear-gradient(180deg, #f7f7f4 0%, #f2f1ed 48%, #f7f7f4 100%);
+  background: #f3f3f3;
   color: var(--pricing-ink);
 }
 
 .credit-market__panel {
-  max-width: 1180px;
+  max-width: 1360px;
   min-height: 100%;
   margin: 0 auto;
   padding: 40px 28px 72px;
@@ -1140,73 +1214,212 @@ onUnmounted(() => {
 
 .credit-market__title {
   margin: 0 0 8px;
-  font-family: "Space Grotesk", "PingFang SC", "Microsoft YaHei", sans-serif;
-  font-size: clamp(26px, 3.4vw, 36px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: clamp(26px, 3.4vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .credit-market__desc {
   margin: 0;
-  max-width: 640px;
-  color: rgba(28, 25, 23, 0.58);
+  max-width: 720px;
+  color: #64748b;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .credit-market__close {
   flex-shrink: 0;
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid rgba(28, 25, 23, 0.12);
-  border-radius: 999px;
-  background: rgba(255, 253, 249, 0.92);
-  color: #1c1917;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #334155;
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
 }
 
 .credit-market__close:hover {
-  background: #fffdf9;
+  background: #fff;
+  border-color: #94a3b8;
+}
+
+.credit-market__lock {
+  margin: 0 4px 18px;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .credit-market__empty {
   margin: 48px 0 0;
   text-align: center;
-  color: rgba(28, 25, 23, 0.58);
+  color: #94a3b8;
   font-size: 14px;
   font-weight: 600;
 }
 
-.credit-pack-grid {
+.credit-tier-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 28px;
+}
+
+.credit-tier {
+  display: grid;
+  gap: 12px;
+}
+
+.credit-tier__header {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  align-items: start;
   gap: 16px;
+  padding: 4px 4px 0;
+}
+
+.credit-tier__name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.credit-tier__desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #666;
+}
+
+.credit-pack-panel {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: #f7f7f7;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 1px solid #ececec;
 }
 
 .credit-pack-card {
-  padding: 20px 18px;
-  border: 1px solid var(--pricing-line);
-  background: var(--pricing-card);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px 16px 18px;
+  background: transparent;
+  border-right: 1px solid var(--pricing-line);
+  border-bottom: 1px solid var(--pricing-line);
 }
 
-.credit-pack-card h3 {
-  margin: 0 0 8px;
+.credit-pack-card:nth-child(5n),
+.credit-pack-card:last-child {
+  border-right: none;
+}
+
+.credit-market .buy-btn {
+  height: 44px;
+  margin-top: 0;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.credit-pack-card__head {
+  display: grid;
+  gap: 8px;
+  min-height: 132px;
+}
+
+.credit-pack-card__title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.credit-pack-card h4 {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
   font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
 }
 
-.credit-pack-card p {
-  margin: 0 0 12px;
-  color: var(--pricing-muted);
-  font-size: 13px;
+.credit-pack-bonus {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 10px rgba(225, 29, 72, 0.22);
+}
+
+.credit-pack-quota,
+.credit-pack-rate {
+  margin: 0;
+  color: #111;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.credit-pack-quota strong,
+.credit-pack-rate strong,
+.credit-pack-role strong {
+  font-weight: 800;
+}
+
+.credit-pack-role {
+  margin: 0;
+  color: #666;
+  font-size: 14px;
   line-height: 1.5;
 }
 
+.credit-pack-card__foot {
+  margin-top: auto;
+  display: grid;
+  gap: 14px;
+}
+
 .credit-pack-price {
-  margin-bottom: 14px;
-  font-size: 22px;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin: 0;
+}
+
+.credit-pack-price__currency {
+  font-size: 18px;
   font-weight: 700;
+}
+
+.credit-pack-price__amount {
+  font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.credit-market .buy-btn.is-locked {
+  background: #e5e5e5;
+  color: #9a9a9a;
+  cursor: pointer;
+}
+
+.credit-market .buy-btn.is-locked:hover {
+  background: #e5e5e5;
 }
 
 .empty-packages {
@@ -1425,6 +1638,19 @@ onUnmounted(() => {
 }
 
 @media (max-width: 1100px) {
+  .credit-pack-panel {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .credit-pack-card:nth-child(5n) {
+    border-right: 1px solid var(--pricing-line);
+  }
+
+  .credit-pack-card:nth-child(3n),
+  .credit-pack-card:last-child {
+    border-right: none;
+  }
+
   .plan-matrix {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     min-height: 420px;
@@ -1506,6 +1732,25 @@ onUnmounted(() => {
 
   .credit-market__header {
     flex-direction: column;
+  }
+
+  .credit-tier__header {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .credit-pack-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .credit-pack-card:nth-child(5n),
+  .credit-pack-card:last-child {
+    border-right: 1px solid var(--pricing-line);
+  }
+
+  .credit-pack-card:nth-child(2n),
+  .credit-pack-card:last-child {
+    border-right: none;
   }
 
   .tier-btn {
@@ -1619,6 +1864,18 @@ onUnmounted(() => {
 
   .compare-table {
     min-width: 640px;
+  }
+
+  .credit-pack-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .credit-pack-card,
+  .credit-pack-card:nth-child(2n),
+  .credit-pack-card:nth-child(3n),
+  .credit-pack-card:nth-child(5n),
+  .credit-pack-card:last-child {
+    border-right: none;
   }
 }
 </style>

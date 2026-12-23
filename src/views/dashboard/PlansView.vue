@@ -195,16 +195,54 @@
 
       <section v-if="creditPackages.length" class="credit-pack-section" aria-labelledby="credit-pack-heading">
         <h2 id="credit-pack-heading" class="compare-title">积分套餐</h2>
-        <p class="credit-pack-desc">会员积分不够用时可单独购买。仅当前会员角色匹配的积分包可买可用，不改变会员身份。</p>
-        <div class="credit-pack-grid">
-          <article v-for="pkg in creditPackages" :key="pkg.id" class="credit-pack-card">
-            <h3>{{ pkg.displayName || pkg.name }}</h3>
-            <p>{{ pkg.description || `含 ${formatGiftQuota(pkg.quota)} 积分` }}</p>
-            <p v-if="creditRoleNames(pkg)">适用于 {{ creditRoleNames(pkg) }}</p>
-            <p>{{ formatCreditDuration(pkg) }}</p>
-            <div class="credit-pack-price">¥{{ formatPrice(pkg.finalPrice ?? pkg.price) }}</div>
-            <button type="button" class="buy-btn is-primary" @click="handleSelectCredit(pkg)">立即购买</button>
-          </article>
+        <p class="credit-pack-desc">会员积分不够用时可单独购买。需开通对应角色的付费或试用会员；仅补充积分，不改变会员身份。</p>
+        <p v-if="!canBuyAnyCredit" class="credit-pack-lock">
+          当前是免费套餐，开通付费或试用会员后才能购买积分套餐。
+        </p>
+        <div class="credit-tier-groups">
+          <section v-for="group in creditTierGroups" :key="group.key" class="credit-tier">
+            <div class="credit-tier__header">
+              <h3 class="credit-tier__name">{{ group.label }}</h3>
+              <p class="credit-tier__desc">{{ group.description || '该版本会员可购买对应积分包，不改变会员身份。' }}</p>
+            </div>
+            <div class="credit-pack-panel">
+              <article v-for="pkg in group.packages" :key="pkg.id" class="credit-pack-card">
+                <div class="credit-pack-card__head">
+                  <div class="credit-pack-card__title-row">
+                    <h4>{{ pkg.displayName || pkg.name }}</h4>
+                    <span v-if="creditBonusLabel(pkg)" class="credit-pack-bonus">{{ creditBonusLabel(pkg) }}</span>
+                  </div>
+                  <p v-if="pkg.quota != null" class="credit-pack-quota">
+                    含 <strong>{{ formatCreditQuota(pkg.quota) }}</strong> 积分
+                  </p>
+                  <p v-if="creditRateNumber(pkg)" class="credit-pack-rate">
+                    1元 = <strong>{{ creditRateNumber(pkg) }}</strong> 积分
+                  </p>
+                  <p v-if="creditRoleNames(pkg)" class="credit-pack-role">适用于 {{ creditRoleNames(pkg) }}</p>
+                  <p v-if="creditDurationParts(pkg)" class="credit-pack-role">
+                    有效期 <strong>{{ creditDurationParts(pkg).value }}</strong> {{ creditDurationParts(pkg).unit }}
+                  </p>
+                </div>
+                <div class="credit-pack-card__foot">
+                  <div class="credit-pack-price">
+                    <span class="credit-pack-price__currency">¥</span>
+                    <span class="credit-pack-price__amount">{{ formatPrice(getPackagePayableAmount(pkg)) }}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="buy-btn"
+                    :class="{
+                      'is-primary': canBuyThisCreditPackage(pkg),
+                      'is-locked': !canBuyThisCreditPackage(pkg),
+                    }"
+                    @click="handleSelectCredit(pkg)"
+                  >
+                    立即购买
+                  </button>
+                </div>
+              </article>
+            </div>
+          </section>
         </div>
       </section>
 
@@ -314,6 +352,19 @@ import {
   getCompareQuotaType,
   formatCompareQuotaText,
 } from '@/utils/featureCompareQuota'
+import {
+  canBuyCreditPackage,
+  canPurchaseCreditPackages,
+  creditBonusLabel,
+  creditDurationParts,
+  creditPackagePurchaseBlockReason,
+  creditRateNumber,
+  creditRoleNames,
+  extractMyPackageList,
+  formatCreditQuota,
+  groupCreditPackages,
+  isVisibleCreditPackage,
+} from '@/utils/creditPackage'
 
 const router = useRouter()
 const { isMobile } = useDevice()
@@ -545,18 +596,10 @@ const hasAnyPackage = computed(() =>
 
 const formatPrice = (price) => formatPackagePrice(price)
 
-const formatCreditDuration = (pkg) => {
-  if (!pkg?.duration || !pkg?.durationUnit) return '永久有效'
-  const unitMap = { day: '天', month: '个月', year: '年' }
-  return `有效期 ${pkg.duration}${unitMap[pkg.durationUnit] || pkg.durationUnit}`
-}
-
-const creditRoleNames = (pkg) => {
-  if (Array.isArray(pkg?.clientRoles) && pkg.clientRoles.length) {
-    return pkg.clientRoles.map((role) => role?.name).filter(Boolean).join('、')
-  }
-  return pkg?.clientRole?.name || ''
-}
+const creditTierGroups = computed(() => groupCreditPackages(creditPackages.value))
+const canBuyAnyCredit = computed(() => canPurchaseCreditPackages(myPackages.value))
+const canBuyThisCreditPackage = (pkg) =>
+  canBuyCreditPackage(pkg, myPackages.value, true)
 
 const formatGiftQuota = (quota) => {
   if (quota === null || quota === undefined || quota === '') return '无限'
@@ -570,9 +613,9 @@ const formatGiftQuota = (quota) => {
 
 const loadMyPackagesList = async () => {
   try {
-    const response = await getMyPackages({ activeOnly: false })
-    if (response.success && response.data) {
-      myPackages.value = response.data
+    const response = await getMyPackages({ activeOnly: false, page: 1, pageSize: 100 })
+    if (response.success) {
+      myPackages.value = extractMyPackageList(response)
     }
   } catch (error) {
     console.error('加载我的会员失败:', error)
@@ -594,24 +637,10 @@ const loadPackages = async () => {
     } else {
       packages.value = []
     }
-    const roleIds = new Set()
-    for (const item of myPackages.value) {
-      const pkg = item?.package || {}
-      if (pkg.kind === 'credit' || pkg.type === 'credit') continue
-      if (pkg.type !== 'paid' && pkg.type !== 'trial') continue
-      if (item.status && item.status !== 'active') continue
-      const roleId = pkg.clientRoleId || pkg.clientRole?.id
-      if (roleId) roleIds.add(String(roleId))
-    }
-    const creditList =
-      creditResponse?.success && Array.isArray(creditResponse.data) ? creditResponse.data : []
-    creditPackages.value = creditList.filter((pkg) => {
-      if (pkg.showOnWebsite === false || pkg.isGift === true) return false
-      const ids = Array.isArray(pkg.clientRoleIds) && pkg.clientRoleIds.length
-        ? pkg.clientRoleIds
-        : [pkg.clientRoleId || pkg.clientRole?.id]
-      return ids.some((roleId) => roleId && roleIds.has(String(roleId)))
-    })
+    creditPackages.value =
+      creditResponse?.success && Array.isArray(creditResponse.data)
+        ? creditResponse.data.filter(isVisibleCreditPackage)
+        : []
   } catch (error) {
     console.error('加载会员计划失败:', error)
     packages.value = []
@@ -670,6 +699,11 @@ const handleSelectPlan = (pkg) => {
 }
 
 const handleSelectCredit = (pkg) => {
+  const blockReason = creditPackagePurchaseBlockReason(pkg, myPackages.value, true)
+  if (blockReason) {
+    ElMessage.warning(blockReason)
+    return
+  }
   const payable = getPackagePayableAmount(pkg)
   checkoutPriceUnit.value = ''
   checkoutPkg.value = {
@@ -1201,32 +1235,168 @@ onMounted(() => {
   font-size: 14px;
 }
 
-.credit-pack-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
+.credit-pack-lock {
+  margin: 0 0 18px;
+  color: var(--pricing-muted);
+  font-size: 13px;
+  line-height: 1.6;
 }
 
-.credit-pack-card {
-  padding: 20px 18px;
+.credit-tier-groups {
+  display: grid;
+  gap: 28px;
+}
+
+.credit-tier {
+  display: grid;
+  gap: 12px;
+}
+
+.credit-tier__header {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding: 4px 4px 0;
+}
+
+.credit-tier__name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.credit-tier__desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--pricing-muted);
+}
+
+.credit-pack-panel {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--surface-chip, #f7f7f7);
+  border-radius: 28px;
+  overflow: hidden;
   border: 1px solid var(--pricing-line);
 }
 
-.credit-pack-card h3 {
-  margin: 0 0 8px;
-  font-size: 16px;
+.credit-pack-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px 16px 18px;
+  background: transparent;
+  border-right: 1px solid var(--pricing-line);
+  border-bottom: 1px solid var(--pricing-line);
 }
 
-.credit-pack-card p {
-  margin: 0 0 12px;
+.credit-pack-card:nth-child(5n),
+.credit-pack-card:last-child {
+  border-right: none;
+}
+
+.credit-pack-card__head {
+  display: grid;
+  gap: 8px;
+  min-height: 132px;
+}
+
+.credit-pack-card__title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.credit-pack-card h4 {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.credit-pack-bonus {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.credit-pack-quota,
+.credit-pack-rate {
+  margin: 0;
+  color: var(--pricing-ink, #111);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.credit-pack-quota strong,
+.credit-pack-rate strong,
+.credit-pack-role strong {
+  font-weight: 800;
+}
+
+.credit-pack-role {
+  margin: 0;
   color: var(--pricing-muted);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.credit-pack-card__foot {
+  margin-top: auto;
+  display: grid;
+  gap: 14px;
 }
 
 .credit-pack-price {
-  margin-bottom: 14px;
-  font-size: 22px;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin: 0;
+}
+
+.credit-pack-price__currency {
+  font-size: 18px;
   font-weight: 700;
+}
+
+.credit-pack-price__amount {
+  font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.credit-pack-section .buy-btn {
+  height: 44px;
+  margin-top: 0;
+}
+
+.credit-pack-section .buy-btn.is-locked {
+  background: #e5e5e5;
+  color: #9a9a9a;
+  cursor: pointer;
+}
+
+.credit-pack-section .buy-btn.is-locked:hover {
+  background: #e5e5e5;
 }
 
 .empty-packages {
@@ -1455,6 +1625,19 @@ onMounted(() => {
 }
 
 @media (max-width: 1200px) {
+  .credit-pack-panel {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .credit-pack-card:nth-child(5n) {
+    border-right: 1px solid var(--pricing-line);
+  }
+
+  .credit-pack-card:nth-child(3n),
+  .credit-pack-card:last-child {
+    border-right: none;
+  }
+
   .plan-matrix {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     min-height: 400px;
@@ -1629,6 +1812,26 @@ onMounted(() => {
   .compare-section {
     padding: 0;
   }
+
+  .credit-tier__header {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .credit-pack-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .credit-pack-card:nth-child(3n),
+  .credit-pack-card:nth-child(5n),
+  .credit-pack-card:last-child {
+    border-right: 1px solid var(--pricing-line);
+  }
+
+  .credit-pack-card:nth-child(2n),
+  .credit-pack-card:last-child {
+    border-right: none;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1673,6 +1876,22 @@ onMounted(() => {
     min-height: 44px;
     margin-top: 10px;
     font-size: 15px;
+  }
+
+  .credit-pack-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .credit-pack-card,
+  .credit-pack-card:nth-child(2n),
+  .credit-pack-card:nth-child(3n),
+  .credit-pack-card:nth-child(5n),
+  .credit-pack-card:last-child {
+    border-right: none;
+  }
+
+  .credit-pack-section .buy-btn {
+    margin-top: 0;
   }
 }
 </style>

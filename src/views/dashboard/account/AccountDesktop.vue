@@ -418,7 +418,7 @@ import { getMyOrders } from '@/api/order'
 import { getMyInvite } from '@/api/invite'
 import { getDashboardStats } from '@/api/usage'
 import { submitFeedback } from '@/api/feedback'
-import { formatCompactQuota, isUnlimitedQuota, resolveAvailableQuota } from '@/composables/useMyActivePackages'
+import { formatCompactQuota, formatQuota, isUnlimitedQuota, resolveAvailableQuota } from '@/composables/useMyActivePackages'
 import { formatDashboardNumber } from '@/config/dashboardStats'
 
 const route = useRoute()

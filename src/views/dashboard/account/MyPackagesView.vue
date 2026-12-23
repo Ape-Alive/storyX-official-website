@@ -93,7 +93,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getMyPackages } from '@/api/pricing'
-import { formatCompactQuota, isUnlimitedQuota, resolveAvailableQuota } from '@/composables/useMyActivePackages'
+import { formatCompactQuota, formatQuota, isUnlimitedQuota, resolveAvailableQuota } from '@/composables/useMyActivePackages'
 import { useDevice } from '@/utils/device'
 import { useDashboardPageBoot } from '@/composables/useDashboardPageBoot'
 

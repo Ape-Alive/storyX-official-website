@@ -212,12 +212,17 @@ const mobileTabTo = (item) => {
   return item.to
 }
 
-const handleDownload = () => {
+const handleDownload = async () => {
   if (isMobileDevice()) {
     ElMessage.warning('目前只支持桌面端（Windows / macOS），暂不支持移动端应用')
     return
   }
-  const info = downloadInfo.value
+  const info = await getCurrentAppDownloadAsync({ refresh: true })
+  downloadInfo.value = info
+  if (info.status === 'error') {
+    ElMessage.error('下载信息获取失败，请稍后重试')
+    return
+  }
   if (!info.url || info.available === false) {
     ElMessage.info(`${info.label}即将上线，敬请期待`)
     return

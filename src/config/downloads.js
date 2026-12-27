@@ -1,18 +1,14 @@
 /**
  * 桌面端应用下载配置
  *
- * 发布规范（与 GitHub Release 资源名一致）：
- *   macOS Apple Silicon → huihuoai-{version}-arm64.dmg
- *   macOS Intel         → huihuoai-{version}-x64.dmg
- *   Windows x64（预留） → huihuoai-{version}-x64.exe
- *   Windows arm64（预留）→ huihuoai-{version}-arm64.exe
+ * 官网只使用后台 `/api/public/app-releases` 返回的已发布版本与下载链接。
+ * 接口失败时不再回退本地旧安装包，避免绕过后台上下架。
  */
-export const APP_RELEASE_VERSION = '1.0.0'
-export const APP_RELEASE_TAG = `v${APP_RELEASE_VERSION}`
-export const APP_RELEASE_BASE =
-  `https://github.com/Ape-Alive/huihuoai/releases/download/${APP_RELEASE_TAG}`
+import { getPublicAppReleases } from '@/api/appReleases'
 
-const assetUrl = (filename) => `${APP_RELEASE_BASE}/${filename}`
+let remoteCatalog = null
+let catalogStatus = 'idle'
+let catalogPromise = null
 
 /**
  * @typedef {'mac-arm64' | 'mac-x64' | 'windows-x64' | 'windows-arm64'} AppDownloadId
@@ -25,10 +21,13 @@ const assetUrl = (filename) => `${APP_RELEASE_BASE}/${filename}`
  *   badge: string
  *   url: string
  *   available: boolean
+ *   version?: string
+ *   status?: 'loading' | 'ready' | 'error' | 'unavailable'
+ *   releaseNotes?: string
  * }} AppDownloadInfo
  */
 
-/** @type {Record<AppDownloadId, AppDownloadInfo>} */
+/** @type {Record<AppDownloadId, Omit<AppDownloadInfo, 'url' | 'available'>>} */
 export const appDownloads = {
   'mac-arm64': {
     id: 'mac-arm64',
@@ -37,8 +36,6 @@ export const appDownloads = {
     label: '下载 macOS 应用（Apple Silicon）',
     shortLabel: '下载应用',
     badge: 'Mac M',
-    url: assetUrl(`huihuoai-${APP_RELEASE_VERSION}-arm64.dmg`),
-    available: true,
   },
   'mac-x64': {
     id: 'mac-x64',
@@ -47,8 +44,6 @@ export const appDownloads = {
     label: '下载 macOS 应用（Intel）',
     shortLabel: '下载应用',
     badge: 'Mac Intel',
-    url: assetUrl(`huihuoai-${APP_RELEASE_VERSION}-x64.dmg`),
-    available: true,
   },
   'windows-x64': {
     id: 'windows-x64',
@@ -57,8 +52,6 @@ export const appDownloads = {
     label: '下载 Windows 应用',
     shortLabel: '下载应用',
     badge: 'Win',
-    url: assetUrl(`huihuoai-${APP_RELEASE_VERSION}-x64.exe`),
-    available: true,
   },
   'windows-arm64': {
     id: 'windows-arm64',
@@ -67,9 +60,16 @@ export const appDownloads = {
     label: '下载 Windows 应用（ARM）',
     shortLabel: '下载应用',
     badge: 'Win ARM',
-    url: assetUrl(`huihuoai-${APP_RELEASE_VERSION}-arm64.exe`),
-    available: false,
   },
+}
+
+const isSafeDownloadUrl = (url) => {
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -116,7 +116,6 @@ export const detectCpuArch = (os = detectDesktopOs()) => {
     return 'x64'
   }
 
-  // WebGL：Apple M 系列 / Apple GPU 多为 Apple Silicon
   try {
     const canvas = document.createElement('canvas')
     const gl = canvas.getContext('webgl')
@@ -130,7 +129,6 @@ export const detectCpuArch = (os = detectDesktopOs()) => {
     /* ignore */
   }
 
-  // 2026：Mac 默认 Apple Silicon；Windows 默认 x64
   return os === 'mac' ? 'arm64' : 'x64'
 }
 
@@ -154,6 +152,43 @@ export const detectCpuArchAsync = async (os = detectDesktopOs()) => {
   return detectCpuArch(os)
 }
 
+const pendingDownload = (base) => ({
+  ...base,
+  url: '',
+  available: false,
+  version: '',
+  status: catalogStatus === 'error' ? 'error' : 'loading',
+  label: catalogStatus === 'error' ? '下载信息获取失败' : '正在获取下载信息',
+  shortLabel: catalogStatus === 'error' ? '下载应用' : '下载应用',
+})
+
+const applyRemoteItem = (base, item) => {
+  if (!item || !item.available || !isSafeDownloadUrl(item.downloadUrl)) {
+    return {
+      ...base,
+      url: '',
+      available: false,
+      version: item?.version || '',
+      status: 'unavailable',
+      label: item?.version ? `${base.label} v${item.version}` : base.label,
+      shortLabel: item?.version ? `下载 ${item.version}` : base.shortLabel,
+      releaseNotes: item?.releaseNotes || '',
+    }
+  }
+
+  const version = item.version || ''
+  return {
+    ...base,
+    version,
+    url: item.downloadUrl,
+    available: true,
+    status: 'ready',
+    label: version ? `${base.label} v${version}` : base.label,
+    shortLabel: version ? `下载 ${version}` : base.shortLabel,
+    releaseNotes: item.releaseNotes || '',
+  }
+}
+
 /**
  * @param {'mac' | 'windows'} os
  * @param {'arm64' | 'x64'} arch
@@ -161,19 +196,49 @@ export const detectCpuArchAsync = async (os = detectDesktopOs()) => {
  */
 export const resolveAppDownload = (os, arch) => {
   const id = /** @type {AppDownloadId} */ (`${os}-${arch}`)
-  return appDownloads[id] || (os === 'mac' ? appDownloads['mac-arm64'] : appDownloads['windows-x64'])
+  const base = appDownloads[id] || (os === 'mac' ? appDownloads['mac-arm64'] : appDownloads['windows-x64'])
+  if (catalogStatus !== 'ready' || !remoteCatalog?.items) {
+    return pendingDownload(base)
+  }
+  const item = remoteCatalog.items.find((entry) => entry.id === base.id)
+  return applyRemoteItem(base, item)
 }
 
-/** 同步解析当前环境对应的安装包 */
+export const loadAppReleaseCatalog = async ({ force = false } = {}) => {
+  if (!force && catalogPromise) return catalogPromise
+  catalogStatus = catalogStatus === 'ready' ? 'ready' : 'loading'
+  catalogPromise = (async () => {
+    try {
+      const data = await getPublicAppReleases()
+      if (data && Array.isArray(data.items)) {
+        remoteCatalog = data
+        catalogStatus = 'ready'
+      } else {
+        remoteCatalog = null
+        catalogStatus = 'error'
+      }
+    } catch (_) {
+      remoteCatalog = null
+      catalogStatus = 'error'
+    }
+    return remoteCatalog
+  })()
+  return catalogPromise
+}
+
+/** 同步解析当前环境对应的安装包；目录未就绪时返回不可下载状态 */
 export const getCurrentAppDownload = () => {
   const os = detectDesktopOs()
   const arch = detectCpuArch(os)
   return resolveAppDownload(os, arch)
 }
 
-/** 异步精炼架构后再解析（推荐在 UI 挂载后调用） */
-export const getCurrentAppDownloadAsync = async () => {
+/** 先拉取后台目录，再解析当前环境安装包 */
+export const getCurrentAppDownloadAsync = async ({ refresh = false } = {}) => {
   const os = detectDesktopOs()
-  const arch = await detectCpuArchAsync(os)
+  const [arch] = await Promise.all([
+    detectCpuArchAsync(os),
+    loadAppReleaseCatalog({ force: refresh }),
+  ])
   return resolveAppDownload(os, arch)
 }

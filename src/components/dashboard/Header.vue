@@ -105,12 +105,17 @@ const themeLabel = computed(() => {
   return themeStore.theme === 'dark' ? '深色' : '浅色'
 })
 
-const handleDownload = () => {
+const handleDownload = async () => {
   if (isMobileDevice()) {
     ElMessage.warning('请在电脑端打开网站下载桌面程序')
     return
   }
-  const info = downloadInfo.value
+  const info = await getCurrentAppDownloadAsync({ refresh: true })
+  downloadInfo.value = info
+  if (info.status === 'error') {
+    ElMessage.error('下载信息获取失败，请稍后重试')
+    return
+  }
   if (!info.url || info.available === false) {
     ElMessage.info(`${info.label}即将上线，敬请期待`)
     return

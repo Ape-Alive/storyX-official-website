@@ -262,6 +262,22 @@ const phases = [
   height: 100%;
   object-fit: cover;
   object-position: top center;
+  transform: scale(1);
+  transition: transform 0.45s ease;
+}
+
+.workflow-phase__visual:hover .workflow-phase__image {
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-phase__image {
+    transition: none;
+  }
+
+  .workflow-phase__visual:hover .workflow-phase__image {
+    transform: none;
+  }
 }
 
 .workflow-phase__visual-tag {

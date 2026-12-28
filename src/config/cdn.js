@@ -11,12 +11,21 @@ export const BANNER_IMAGE = cdnUrl(
 
 /** 制作流程页阶段配图（原 public/images/*.webp） */
 export const WORKFLOW_IMAGES = {
-  storyWriting: cdnUrl('images/cover/c77f99dd1e564302890fed3c928d1cfa.webp'),
-  visualDirection: cdnUrl('images/cover/8b5a069d34e34c329f6526b5bd372bfc.webp'),
-  storyboard: cdnUrl('images/cover/4163f361091f44e28b0f7668d17dd637.webp'),
-  assetCreation: cdnUrl('images/cover/618aec38b5424c27a1ba92e962c899f2.webp'),
-  avGeneration: cdnUrl('images/cover/5590a98e6f1e45d1884e5a54cbe29ae5.webp'),
-  composePreview: cdnUrl('images/cover/31f820fbb76f4fe597c6c9dd5c56a313.webp'),
+  storyWriting:
+    'https://img.naixiai.cn/2026/12/28/Generated-Image-2-0aea3195-62bb-4e02-81ae-df84a5d848fe.webp',
+  visualDirection:
+    'https://img.naixiai.cn/2026/12/28/Generated-Image-13-bcec93f9-48c9-4d75-b0e2-0d2eca7dbb51.webp',
+  storyboard:
+    'https://img.naixiai.cn/2026/12/28/Generated-Image-2-9c8960fd-2dd4-44b9-b33c-80ef160b3f17.webp',
+  assetCreation:
+    'https://img.naixiai.cn/2026/12/28/ee939d4881ea4ce7ae53352e873e5cd2.webp',
+  avGeneration:
+    'https://img.naixiai.cn/2026/12/28/d9d8e5608bb9426aa190906d66ab8818.webp',
+  composePreview: '/images/story/seg-04.webp',
+  drawCanvas:
+    'https://img.naixiai.cn/2026/12/28/4649510673224c878ffabe210a9214d0.webp',
+  intelligentVoice:
+    'https://img.naixiai.cn/2026/12/28/8f5bab63dbc642c8ae0f56e648fa225c.webp',
 }
 
 /** 首页故事封面（视频地址单独放在 homeStoryVideo.js，按需动态加载） */

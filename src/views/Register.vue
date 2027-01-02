@@ -73,6 +73,29 @@
             />
           </el-form-item>
 
+          <el-form-item prop="captchaCode">
+            <div class="captcha-field">
+              <el-input
+                v-model="registerForm.captchaCode"
+                class="captcha-input"
+                placeholder="图形验证码"
+                size="large"
+                :prefix-icon="Key"
+                maxlength="4"
+                clearable
+              />
+              <button
+                type="button"
+                class="captcha-image-btn"
+                title="点击刷新"
+                @click="refreshCaptcha"
+              >
+                <img v-if="captchaImageUrl" :src="captchaImageUrl" alt="验证码" />
+                <span v-else class="captcha-loading">刷新</span>
+              </button>
+            </div>
+          </el-form-item>
+
           <el-form-item prop="verificationCode">
             <div class="code-input-wrapper">
               <el-input
@@ -127,7 +150,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Message, Lock, Key, Ticket } from '@element-plus/icons-vue'
-import { sendRegisterCode, register } from '@/api/auth'
+import { sendRegisterCode, register, getCaptcha } from '@/api/auth'
 import { saveAuthTokens, setUserInfo } from '@/utils/storage'
 import { promptSubscribePackage } from '@/utils/request'
 
@@ -137,6 +160,7 @@ const registerFormRef = ref(null)
 const loading = ref(false)
 const sendingCode = ref(false)
 const codeCountdown = ref(0)
+const captchaImageUrl = ref('')
 
 const registerForm = reactive({
   email: '',
@@ -144,14 +168,31 @@ const registerForm = reactive({
   confirmPassword: '',
   activationCode: '',
   inviteCode: '',
+  captchaCode: '',
+  sessionId: '',
   verificationCode: '',
 })
+
+const refreshCaptcha = async () => {
+  try {
+    captchaImageUrl.value = ''
+    registerForm.captchaCode = ''
+    const response = await getCaptcha()
+    if (response.success && response.data) {
+      captchaImageUrl.value = response.data.imageUrl
+      registerForm.sessionId = response.data.sessionId
+    }
+  } catch (error) {
+    ElMessage.error(error.message || '获取图形验证码失败')
+  }
+}
 
 onMounted(() => {
   const fromQuery = route.query.invite || route.query.inviteCode
   if (fromQuery) {
     registerForm.inviteCode = String(fromQuery).toUpperCase().replace(/\s+/g, '')
   }
+  refreshCaptcha()
 })
 
 const validateConfirmPassword = (rule, value, callback) => {
@@ -186,6 +227,10 @@ const registerRules = {
     { validator: validateConfirmPassword, trigger: 'blur' }
   ],
   activationCode: [],
+  captchaCode: [
+    { required: true, message: '请输入图形验证码', trigger: 'blur' },
+    { len: 4, message: '图形验证码为4位', trigger: 'blur' }
+  ],
   verificationCode: [
     { validator: validateVerificationCode, trigger: 'blur' }
   ]
@@ -216,10 +261,18 @@ const handleSendCode = async () => {
     ElMessage.warning('请输入正确的邮箱格式')
     return
   }
+  if (!registerForm.captchaCode || registerForm.captchaCode.length !== 4 || !registerForm.sessionId) {
+    ElMessage.warning('请先填写图形验证码')
+    return
+  }
 
   try {
     sendingCode.value = true
-    const response = await sendRegisterCode(registerForm.email)
+    const response = await sendRegisterCode(
+      registerForm.email,
+      registerForm.captchaCode,
+      registerForm.sessionId,
+    )
 
     if (response.success) {
       ElMessage.success('验证码已发送到您的邮箱，请查收')
@@ -233,9 +286,11 @@ const handleSendCode = async () => {
         }
       }, 1000)
     }
+    await refreshCaptcha()
   } catch (error) {
     console.error('发送验证码失败:', error)
     ElMessage.error(error.message || '发送验证码失败，请稍后重试')
+    await refreshCaptcha()
   } finally {
     sendingCode.value = false
   }
@@ -422,6 +477,60 @@ const handleRegister = async () => {
 .code-input-wrapper :deep(.el-input) {
   flex: 1;
   min-width: 0;
+}
+
+.captcha-field {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  min-height: 40px;
+  background: #fff;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.captcha-field:focus-within {
+  border-color: #111;
+}
+
+.captcha-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.captcha-field :deep(.el-input__wrapper) {
+  min-height: 40px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.captcha-image-btn {
+  flex-shrink: 0;
+  width: 100px;
+  margin: 3px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: #f0f0f0;
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.captcha-image-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.captcha-loading {
+  font-size: 12px;
+  color: rgba(17, 17, 17, 0.4);
 }
 
 .send-code-btn {

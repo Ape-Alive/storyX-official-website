@@ -5,11 +5,11 @@ import request from '@/utils/request'
  * @param {string} email - 邮箱地址
  * @returns {Promise}
  */
-export const sendRegisterCode = (email) => {
+export const sendRegisterCode = (email, captchaCode, sessionId) => {
   return request({
     url: '/auth/user/send-register-code',
     method: 'post',
-    data: { email }
+    data: { email, captchaCode, sessionId, clientChannel: 'website' }
   })
 }
 
